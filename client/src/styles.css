@@ -16,8 +16,8 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
-main { max-width: 64rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
-h1 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 1.25rem; text-wrap: balance; }
+main { max-width: 64rem; margin: 0 auto; padding: 1rem 1.25rem 2rem; }
+h1 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 0.75rem; text-wrap: balance; }
 h2 { font-size: 1.125rem; line-height: 1.35; margin: 0; }
 p { margin: 0.25rem 0 0.75rem; max-width: 68ch; }
 a { color: var(--accent); }
@@ -37,7 +37,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 .between { justify-content: space-between; }
 .end { justify-content: flex-end; }
 .error { color: var(--bad); background: var(--bad-tint); padding: 0.75rem 1rem; border-radius: 6px; margin: 0 0 1rem; }
-.panel { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 1.25rem; }
+.panel { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 1rem; }
 
 .top { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.25rem 1rem; padding: 0.5rem 1.25rem; background: var(--paper); border-bottom: 1px solid var(--line); }
 .top nav { display: flex; gap: 1.25rem; }
@@ -57,34 +57,34 @@ button:disabled { opacity: 0.5; cursor: default; }
 .check input { min-height: 0; width: 1.1rem; height: 1.1rem; accent-color: var(--accent); }
 .resume { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
 .list { list-style: none; margin: 0; padding: 0; }
-.list > li { padding: 1.25rem 0; border-top: 1px solid var(--line); }
+.list > li { padding: 0.9rem 0; border-top: 1px solid var(--line); }
 .list > li:first-child { border-top: 0; }
 .exam { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem 2rem; flex-wrap: wrap; }
 .exam p { margin: 0; }
 
-.test { display: grid; grid-template-columns: minmax(0, 1fr) 15rem; gap: 1.5rem; align-items: start; }
-.paper, .sheet { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 1.5rem; }
-.paper { min-height: 30rem; display: flex; flex-direction: column; }
-.paper > .between { margin-top: auto; padding-top: 1.5rem; }
-.paper-head { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding-bottom: 0.75rem; margin-bottom: 1.25rem; border-bottom: 1px solid var(--line); }
+.test { display: grid; grid-template-columns: minmax(0, 1fr) 15rem; gap: 1rem; align-items: start; }
+.paper, .sheet { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1.25rem; }
+.paper { display: flex; flex-direction: column; }
+.paper > .between { margin-top: auto; padding-top: 0.75rem; }
+.paper-head { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding-bottom: 0.5rem; margin-bottom: 0.75rem; border-bottom: 1px solid var(--line); }
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
-legend, .question { font-size: 1.375rem; line-height: 1.35; font-weight: 700; padding: 0; margin-bottom: 0.5rem; max-width: 45ch; overflow-wrap: anywhere; }
+legend, .question { font-size: 1.25rem; line-height: 1.35; font-weight: 700; padding: 0; width: 100%; margin-bottom: 0.25rem; overflow-wrap: anywhere; }
 
-.options { list-style: none; display: grid; gap: 0.5rem; margin: 0.75rem 0; padding: 0; }
-.option { display: flex; align-items: center; gap: 0.85rem; border: 1px solid var(--line); border-radius: 6px; padding: 0.6rem 0.85rem; position: relative; }
+.options { list-style: none; display: grid; gap: 0.4rem; margin: 0.5rem 0; padding: 0; }
+.option { display: flex; align-items: center; gap: 0.85rem; border: 1px solid var(--line); border-radius: 6px; padding: 0.45rem 0.75rem; position: relative; }
 .option-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.pick { cursor: pointer; padding: 0.85rem; }
+.pick { cursor: pointer; padding: 0.55rem 0.75rem; }
 .pick:hover { border-color: var(--accent); }
 .pick input { position: absolute; opacity: 0; width: 1px; height: 1px; min-height: 0; }
 .pick:has(:checked) { background: var(--tint); border-color: var(--accent); }
-.bubble { flex: none; width: 2rem; height: 2rem; min-height: 0; padding: 0; border: 2px solid var(--muted); border-radius: 50%; display: inline-grid; place-items: center; font-size: 0.9rem; font-weight: 700; color: var(--muted); background: none; }
+.bubble { flex: none; width: 1.8rem; height: 1.8rem; min-height: 0; padding: 0; border: 2px solid var(--muted); border-radius: 50%; display: inline-grid; place-items: center; font-size: 0.9rem; font-weight: 700; color: var(--muted); background: none; }
 .bubble.multiple { border-radius: 4px; }
 .bubble.filled, :checked + .bubble { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .option.right { border-color: var(--accent); background: var(--tint); }
 .option.wrong { border-color: var(--bad); background: var(--bad-tint); }
 .option.wrong .bubble { background: var(--bad); border-color: var(--bad); color: var(--on-accent); }
 
-.sheet { display: grid; gap: 0.75rem; position: sticky; top: 1rem; }
+.sheet { display: grid; gap: 0.5rem; position: sticky; top: 1rem; }
 .sheet p { margin: 0; }
 .sheet-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.4rem, 1fr)); gap: 0.5rem; max-height: 45vh; overflow-y: auto; padding: 5px; justify-items: center; }
 .sheet-grid .missed { background: var(--bad); border-color: var(--bad); color: var(--on-accent); }
@@ -98,7 +98,7 @@ dialog p { margin: 0.5rem 0 1.25rem; }
 
 .scroll { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
-th, td { text-align: left; padding: 0.75rem 1rem 0.75rem 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th, td { text-align: left; padding: 0.55rem 1rem 0.55rem 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
 th { color: var(--muted); font-weight: 400; }
 th.num, td.num { text-align: right; padding-right: 0; font-variant-numeric: tabular-nums; }
 .score strong { font-size: 2.5rem; margin-right: 0.5rem; }

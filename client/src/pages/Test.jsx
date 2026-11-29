@@ -142,7 +142,10 @@ function Runner({ attempt }) {
       </section>
 
       <aside className="sheet" aria-label="Answer sheet">
-        <p>{total - left} of {total} answered, {results.filter(Boolean).length} correct</p>
+        <p>
+          {total - left} of {total} answered, {results.filter(Boolean).length} correct
+          {' '}({total - left ? Math.round((100 * results.filter(Boolean).length) / (total - left)) : 0}%)
+        </p>
         <div className="sheet-grid">
           {results.map((result, i) => (
             <button key={i} className={`bubble ${result === null ? '' : result ? 'filled' : 'missed'}`}
