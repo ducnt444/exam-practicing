@@ -61,7 +61,8 @@ export const requireUser = (db) => async (req, res, next) => {
   next();
 };
 
-export function authRoutes(db) {
+export function authRoutes(db, { signupPrefix = '' } = {}) {
+  const prefix = signupPrefix.toLowerCase();
   const router = Router();
   const failures = new Map(); // "ip|username" -> { count, resetAt }
 
@@ -76,6 +77,11 @@ export function authRoutes(db) {
 
   router.post('/register', async (req, res) => {
     const { username, password } = readCredentials(req.body);
+    // Deliberately vague, and checked first, so the rule can't be worked out from errors.
+    const name = username.toLowerCase();
+    if (prefix && (!name.startsWith(prefix) || name.length === prefix.length)) {
+      throw new HttpError(400, 'Could not create the account.');
+    }
     if (!USERNAME.test(username)) {
       throw new HttpError(400, 'Username must be 3–30 letters, numbers, dots, dashes or underscores.');
     }
