@@ -12,6 +12,8 @@ export default function Test() {
   return <Runner key={id} attempt={data} />;
 }
 
+const percent = (part, whole) => (whole ? Math.round((100 * part) / whole) : 0);
+
 function Runner({ attempt }) {
   const navigate = useNavigate();
   const { id, total } = attempt;
@@ -86,6 +88,8 @@ function Runner({ attempt }) {
 
   const submitted = question?.isCorrect !== undefined;
   const left = results.filter((r) => r === null).length;
+  const answered = total - left;
+  const correct = results.filter(Boolean).length;
 
   return (
     <div className="test">
@@ -143,8 +147,9 @@ function Runner({ attempt }) {
 
       <aside className="sheet" aria-label="Answer sheet">
         <p>
-          {total - left} of {total} answered, {results.filter(Boolean).length} correct
-          {' '}({total - left ? Math.round((100 * results.filter(Boolean).length) / (total - left)) : 0}%)
+          {answered} of {total} answered ({percent(answered, total)}%)
+          <br />
+          {correct} of {answered} correct ({percent(correct, answered)}%)
         </p>
         <div className="sheet-grid">
           {results.map((result, i) => (
