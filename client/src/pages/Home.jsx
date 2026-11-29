@@ -33,7 +33,7 @@ export default function Home() {
 
   function submit(e, examId) {
     e.preventDefault();
-    const request = { examId, count: Number(new FormData(e.currentTarget).get('count')) };
+    const request = { examId };
     if (data.active) setPending(request);
     else start(request);
   }
@@ -61,11 +61,6 @@ export default function Home() {
                 <p className="muted">{exam.description}</p>
               </div>
               <form className="row" onSubmit={(e) => submit(e, exam.id)}>
-                <label className="inline">
-                  Questions
-                  <input name="count" type="number" required min={1} max={exam.questionCount} defaultValue={exam.questionCount} />
-                  <span className="muted">of {exam.questionCount}</span>
-                </label>
                 <button className={active ? '' : 'primary'} disabled={busy}>Start test</button>
               </form>
             </li>
