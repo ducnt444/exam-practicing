@@ -7,7 +7,7 @@ import { HttpError } from './httpError.js';
 
 const dist = fileURLToPath(new URL('../../client/dist', import.meta.url));
 
-export function createApp({ db, questions }) {
+export function createApp({ db, questions, signupPrefix = '' }) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '50kb' }));
@@ -16,7 +16,7 @@ export function createApp({ db, questions }) {
     res.set('Cache-Control', 'no-store');
     next();
   });
-  app.use('/api/auth', authRoutes(db));
+  app.use('/api/auth', authRoutes(db, { signupPrefix }));
   app.use('/api', requireUser(db), attemptRoutes(db, questions));
   app.use('/api', () => { throw new HttpError(404, 'Not found.'); });
 

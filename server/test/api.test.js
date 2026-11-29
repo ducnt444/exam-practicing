@@ -19,7 +19,7 @@ before(async () => {
   db = openDb({ connectionString: config.databaseUrl, options: `-c search_path=${schema}` });
   await db.query(`CREATE SCHEMA ${schema}`);
   await migrate(db);
-  const app = createApp({ db, questions: new JsonQuestionRepository(fixture) });
+  const app = createApp({ db, questions: new JsonQuestionRepository(fixture), signupPrefix: 'Club-' });
   await new Promise((r) => { server = app.listen(0, '127.0.0.1', r); });
   base = `http://127.0.0.1:${server.address().port}/api`;
 });
@@ -53,15 +53,26 @@ async function user(username) {
 }
 
 test('auth: duplicate, wrong password, logout, anonymous', async () => {
-  const call = await user('alice');
+  const call = await user('club-alice');
   const login = (username, password) => client()('POST', '/auth/login', { username, password });
-  assert.equal((await client()('POST', '/auth/register', { username: 'ALICE', password: 'password1' })).status, 409);
-  assert.equal((await login('alice', 'nope')).status, 401);
+  assert.equal((await client()('POST', '/auth/register', { username: 'CLUB-ALICE', password: 'password1' })).status, 409);
+  assert.equal((await login('club-alice', 'nope')).status, 401);
   assert.equal((await login('a\u0000b', 'nope')).status, 401);
-  assert.equal((await login('Alice', 'password1')).status, 200);
+  assert.equal((await login('Club-Alice', 'password1')).status, 200);
   assert.equal((await client()('GET', '/exams')).status, 401);
   await call('POST', '/auth/logout');
   assert.equal((await call('GET', '/auth/me')).status, 401);
+});
+
+test('register: names without the signup prefix get a vague error', async () => {
+  const register = (username) => client()('POST', '/auth/register', { username, password: 'password1' });
+  // Even a name that breaks other rules too ('a b') gets only the vague error.
+  for (const username of ['alice', 'xclub-alice', 'club-', 'a b']) {
+    const res = await register(username);
+    assert.equal(res.status, 400);
+    assert.equal(res.body.error, 'Could not create the account.');
+  }
+  assert.equal((await register('CLUB-erin')).status, 201);
 });
 
 test('login is rate limited', async () => {
@@ -72,8 +83,8 @@ test('login is rate limited', async () => {
 });
 
 test('full test: hides answers, grades, logs, counts failures', async () => {
-  const call = await user('bob');
-  const other = await user('carol');
+  const call = await user('club-bob');
+  const other = await user('club-carol');
   const { body: attempt } = await call('POST', '/attempts', { examId });
   let wrong = null;
   for (let p = 1; p <= attempt.total; p++) {
@@ -134,7 +145,7 @@ test('full test: hides answers, grades, logs, counts failures', async () => {
 });
 
 test('quit or replaced tests leave no trace', async () => {
-  const call = await user('dave');
+  const call = await user('club-dave');
   const one = (await call('POST', '/attempts', { examId, count: 2 })).body;
   assert.equal(one.total, 2);
   const starts = await Promise.all([1, 2].map(() => call('POST', '/attempts', { examId })));
