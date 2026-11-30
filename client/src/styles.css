@@ -10,6 +10,8 @@
   --tint: light-dark(#e2f1ec, #1d352e);
   --bad: light-dark(#b3261e, #ff9a8f);
   --bad-tint: light-dark(#fbe9e7, #3c2321);
+  --warn: light-dark(#7a5200, #f2c14e);
+  --warn-tint: light-dark(#fff3d1, #3a2e0e);
   font: 1.0625rem/1.5 'Atkinson Hyperlegible', system-ui, sans-serif;
   color: var(--ink);
   background: var(--bg);
@@ -68,6 +70,8 @@ button:disabled { opacity: 0.5; cursor: default; }
 .paper > .between { margin-top: auto; padding-top: 0.75rem; }
 .paper-head { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding-bottom: 0.5rem; margin-bottom: 0.75rem; border-bottom: 1px solid var(--line); }
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+legend, .question, .stem { white-space: pre-line; }
+code { font: 0.9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 0 0.25em; }
 legend, .question { font-size: 1.25rem; line-height: 1.35; font-weight: 700; padding: 0; width: 100%; margin-bottom: 0.25rem; overflow-wrap: anywhere; }
 
 .options { list-style: none; display: grid; gap: 0.4rem; margin: 0.5rem 0; padding: 0; }
@@ -83,6 +87,22 @@ legend, .question { font-size: 1.25rem; line-height: 1.35; font-weight: 700; pad
 .option.right { border-color: var(--accent); background: var(--tint); }
 .option.wrong { border-color: var(--bad); background: var(--bad-tint); }
 .option.wrong .bubble { background: var(--bad); border-color: var(--bad); color: var(--on-accent); }
+.why { display: block; margin-top: 0.2rem; font-size: 0.9rem; color: var(--muted); }
+.trap { display: block; color: var(--warn); }
+
+.explain { border-top: 1px solid var(--line); padding-top: 0.6rem; }
+.explain p { max-width: none; }
+.explain h3 { font-size: 1rem; margin: 0.9rem 0 0.25rem; }
+.explain ul, .explain ol { margin: 0; padding-left: 1.25rem; }
+.explain li + li { margin-top: 0.2rem; }
+.memo { background: var(--tint); border-left: 3px solid var(--accent); border-radius: 4px; padding: 0.4rem 0.75rem; }
+.note { border-left: 3px solid var(--line); border-radius: 4px; padding: 0.4rem 0.75rem; }
+.note.disputed { background: var(--warn-tint); border-color: var(--warn); }
+.note.verified { background: var(--tint); border-color: var(--accent); }
+.rule { border: 1px solid var(--line); border-radius: 6px; padding: 0.5rem 0.75rem; margin-top: 0.6rem; }
+.rule p { margin: 0.2rem 0; }
+.tag { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--accent); }
+.slogan { font-style: italic; }
 
 .sheet { display: grid; gap: 0.5rem; position: sticky; top: 1rem; }
 .sheet p { margin: 0; }

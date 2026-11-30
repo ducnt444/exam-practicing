@@ -106,6 +106,49 @@
           ]
         }
       ]
+    },
+    {
+      "id": "either",
+      "title": "Either answer",
+      "questions": [
+        {
+          "question": "Pick a duplicate.",
+          "options": [
+            {
+              "key": "A",
+              "text": "Wrong one",
+              "isCorrect": false,
+              "why": "Not this."
+            },
+            {
+              "key": "B",
+              "text": "Same answer",
+              "isCorrect": true,
+              "why": "Yes."
+            },
+            {
+              "key": "C",
+              "text": "Another wrong one",
+              "isCorrect": false,
+              "why": "Not this."
+            },
+            {
+              "key": "D",
+              "text": "Same answer, reworded",
+              "isCorrect": true,
+              "why": "Also yes."
+            }
+          ],
+          "explanation": "B and D say the same thing.",
+          "anyCorrect": true,
+          "explain": {
+            "memo": "Either works.",
+            "steps": [
+              "Spot the duplicate."
+            ]
+          }
+        }
+      ]
     }
   ]
 }

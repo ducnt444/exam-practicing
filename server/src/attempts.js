@@ -13,9 +13,39 @@ function shuffle(list) {
   return a;
 }
 
-// All correct options and nothing else.
-const isCorrect = (selected, options) =>
-  options.every((o) => o.isCorrect === selected.includes(o.key));
+// A standalone capital A-D, so "Chọn A", "loại B, D" and "A/B" match but "D4" and "Bài" don't.
+const LETTER = /(?<![\p{L}\p{M}\p{N}_])[A-D](?![\p{L}\p{M}\p{N}_])/gu;
+
+// Rewrites option letters in every string of an explanation; sources are links and labels.
+function relabel(value, letters) {
+  if (typeof value === 'string') return value.replace(LETTER, (k) => letters.get(k) ?? k);
+  if (Array.isArray(value)) return value.map((v) => relabel(v, letters));
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, k === 'sources' ? v : relabel(v, letters)]));
+  }
+  return value;
+}
+
+// Puts the options in a random order and letters them A-D again in that order, rewriting
+// the explanations' references to the old letters to match.
+function shuffleOptions(q) {
+  const options = shuffle(q.options);
+  const letters = new Map(options.map((o, i) => [o.key, 'ABCD'[i]]));
+  if (![...letters.keys()].every((k) => /^[A-D]$/.test(k))) return { ...q, options };
+  return {
+    ...q,
+    options: options.map(({ key, text, isCorrect, ...notes }) => ({
+      key: letters.get(key), text, isCorrect, ...relabel(notes, letters),
+    })),
+    ...(q.explanation !== undefined && { explanation: relabel(q.explanation, letters) }),
+    ...(q.explain !== undefined && { explain: relabel(q.explain, letters) }),
+  };
+}
+
+// All correct options and nothing else, or with anyCorrect a single correct one.
+const isCorrect = (selected, q) => (q.anyCorrect
+  ? selected.length === 1 && q.options.some((o) => o.isCorrect && o.key === selected[0])
+  : q.options.every((o) => o.isCorrect === selected.includes(o.key)));
 
 const summary = (a) => ({
   id: a.id,
@@ -55,9 +85,9 @@ const withProgress = async (conn, a) => ({
   results: (await questionsOf(conn, a.id)).map((r) => r.is_correct),
 });
 
-// The answer key is included only once the question has been submitted.
+// The answer key and explanations are included only once the question has been submitted.
 function questionView(row) {
-  const { question, options, explanation } = row.snapshot;
+  const { question, options, explanation, explain } = row.snapshot;
   const submitted = row.is_correct !== null;
   return {
     position: row.position,
@@ -65,7 +95,7 @@ function questionView(row) {
     question,
     options: submitted ? options : options.map(({ key, text }) => ({ key, text })),
     selected: row.selected,
-    ...(submitted && { isCorrect: row.is_correct, explanation }),
+    ...(submitted && { isCorrect: row.is_correct, explanation, explain }),
   };
 }
 
@@ -95,7 +125,7 @@ export function attemptRoutes(db, questions) {
       ids = ids.slice(0, count);
     }
     const picked = await Promise.all(ids.map(async (id) => ({
-      id, question: await questions.getQuestion(examId, id),
+      id, question: shuffleOptions(await questions.getQuestion(examId, id)),
     })));
 
     const attempt = await transaction(db, async (tx) => {
@@ -144,7 +174,7 @@ export function attemptRoutes(db, questions) {
       const { rows } = await tx.query(`
         UPDATE attempt_questions SET selected = $1, is_correct = $2
         WHERE attempt_id = $3 AND position = $4 RETURNING *`,
-        [JSON.stringify(selected), isCorrect(selected, q.options), attempt.id, position]);
+        [JSON.stringify(selected), isCorrect(selected, q), attempt.id, position]);
       return rows[0];
     });
     res.json(questionView(row));

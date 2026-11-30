@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api.js';
-import { AnswerKey, Confirm, letter, Status } from '../components.jsx';
+import { AnswerKey, Confirm, letter, Rich, Status } from '../components.jsx';
 import { withId } from '../questions.js';
 import { useFetch } from '../useFetch.js';
 
@@ -107,7 +107,7 @@ function Runner({ attempt }) {
         {!question && !error && <p className="muted" role="status">Loading…</p>}
         {question && !submitted && (
           <fieldset key={question.id} disabled={busy}>
-            <legend>{question.question}</legend>
+            <legend><Rich text={question.question} /></legend>
             <p className="muted">{question.type === 'single' ? 'Choose one answer' : 'Choose all answers that apply'}</p>
             <div className="options">
               {question.options.map((o, i) => (
@@ -115,7 +115,7 @@ function Runner({ attempt }) {
                   <input type={question.type === 'single' ? 'radio' : 'checkbox'} name="answer"
                     checked={question.selected.includes(o.key)} onChange={() => choose(o.key)} />
                   <span className={`bubble ${question.type}`} aria-hidden="true">{letter(i)}</span>
-                  <span className="option-text">{o.text}</span>
+                  <span className="option-text"><Rich text={o.text} /></span>
                 </label>
               ))}
             </div>
@@ -123,7 +123,8 @@ function Runner({ attempt }) {
         )}
         {submitted && (
           <div key={question.id}>
-            <h2 className="question">{question.question}</h2>
+            <h2 className="question"><Rich text={question.question} /></h2>
+            <p className="muted">{question.type === 'single' ? 'Choose one answer' : 'Choose all answers that apply'}</p>
             <AnswerKey question={question} selected={question.selected} />
           </div>
         )}

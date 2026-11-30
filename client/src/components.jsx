@@ -24,6 +24,11 @@ export function Confirm({ title, children, action, danger, busy, onConfirm, onCa
 
 export const letter = (i) => 'ABCD'[i];
 
+/** Text where `backticks` mark code. */
+export function Rich({ text }) {
+  return String(text ?? '').split('`').map((part, i) => (i % 2 ? <code key={i}>{part}</code> : part));
+}
+
 /** Read-only options. Marks the answer key, and the user's picks if given. */
 export function AnswerKey({ question, selected }) {
   const type = questionType(question);
@@ -37,13 +42,85 @@ export function AnswerKey({ question, selected }) {
           return (
             <li key={o.key} className={`option ${right ? 'right' : picked ? 'wrong' : ''}`}>
               <span className={`bubble ${type} ${picked || (!selected && right) ? 'filled' : ''}`}>{letter(i)}</span>
-              <span className="option-text">{o.text}</span>
+              <span className="option-text">
+                <Rich text={o.text} />
+                {o.why && (
+                  <span className="why">
+                    <strong>{right ? 'Correct.' : o.close ? 'Wrong, but close.' : 'Wrong.'}</strong> <Rich text={o.why} />
+                    {o.trap && <span className="trap">Common trap: {o.trap}</span>}
+                  </span>
+                )}
+              </span>
               {note && <span className="sr-only">{note}</span>}
             </li>
           );
         })}
       </ul>
-      {question.explanation && <p className="muted">{question.explanation}</p>}
+      {question.explain ? <Explain question={question} />
+        : question.explanation && <p className="muted">{question.explanation}</p>}
     </>
+  );
+}
+
+const NOTE_LABELS = { disputed: 'Disputed answer.', verified: 'Checked against the official docs.', note: 'Note.' };
+
+/** The why behind the answer: summary first, the full breakdown on demand. */
+function Explain({ question }) {
+  const { explanation, anyCorrect, explain: x } = question;
+  const more = x.rules?.length || x.clues?.length || x.steps?.length || x.terms?.length || x.sources?.length;
+  return (
+    <section className="explain" aria-label="Explanation">
+      {x.memo && <p className="memo"><strong>Remember:</strong> <Rich text={x.memo} /></p>}
+      {explanation && <p><Rich text={explanation} /></p>}
+      {anyCorrect && <p className="muted">Any one of the correct answers counts.</p>}
+      {x.note && (
+        <p className={`note ${x.note.kind}`}><strong>{NOTE_LABELS[x.note.kind] ?? NOTE_LABELS.note}</strong> <Rich text={x.note.text} /></p>
+      )}
+      {more > 0 && (
+        <details>
+          <summary>Detailed explanation{x.domain && <span className="muted"> · {x.domain}</span>}</summary>
+          {x.rules?.map((r) => (
+            <div key={r.name} className="rule">
+              <p><span className="tag">Rule to remember</span> <strong>{r.name}</strong></p>
+              <p className="slogan">“<Rich text={r.slogan} />”</p>
+              {r.memo && <p><strong>Picture it:</strong> <Rich text={r.memo} /></p>}
+              {r.detail && <p className="muted"><Rich text={r.detail} /></p>}
+            </div>
+          ))}
+          {x.clues?.length > 0 && (
+            <>
+              <h3>Clues in the question</h3>
+              <ul>
+                {x.clues.map(([cue, meaning], i) => (
+                  <li key={i}><strong><Rich text={cue} /></strong>{meaning && <> → <Rich text={meaning} /></>}</li>
+                ))}
+              </ul>
+            </>
+          )}
+          {x.steps?.length > 0 && (
+            <>
+              <h3>How to work it out</h3>
+              <ol>{x.steps.map((s, i) => <li key={i}><Rich text={s} /></li>)}</ol>
+            </>
+          )}
+          {x.terms?.length > 0 && (
+            <>
+              <h3>Terms</h3>
+              <ul>{x.terms.map(([term, meaning]) => <li key={term}><strong>{term}</strong>: <Rich text={meaning} /></li>)}</ul>
+            </>
+          )}
+          {x.sources?.length > 0 && (
+            <>
+              <h3>Sources</h3>
+              <ul>
+                {x.sources.map(([url, label]) => (
+                  <li key={url}>{/^https?:\/\//.test(url) ? <a href={url} target="_blank" rel="noopener noreferrer">{label}</a> : label}</li>
+                ))}
+              </ul>
+            </>
+          )}
+        </details>
+      )}
+    </section>
   );
 }
