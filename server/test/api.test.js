@@ -92,7 +92,11 @@ test('full test: hides answers, grades, logs, counts failures', async () => {
     const { body: q } = await call('GET', url);
     assert.deepEqual(Object.keys(q).sort(), ['options', 'position', 'question', 'selected', 'type']);
     for (const o of q.options) assert.deepEqual(Object.keys(o).sort(), ['key', 'text']);
-    const { options } = key.get(q.question);
+    // Options come shuffled and lettered A-D again, so match them to the file by text.
+    const source = new Map(key.get(q.question).options.map((o) => [o.text, o]));
+    assert.deepEqual(q.options.map((o) => o.key), ['A', 'B', 'C', 'D']);
+    assert.deepEqual(q.options.map((o) => o.text).sort(), [...source.keys()].sort());
+    const options = q.options.map((o) => ({ ...source.get(o.text), key: o.key }));
     const { type } = q;
     const correct = options.filter((o) => o.isCorrect).map((o) => o.key);
     assert.equal(type, correct.length > 1 ? 'multiple' : 'single');
@@ -142,6 +146,48 @@ test('full test: hides answers, grades, logs, counts failures', async () => {
   assert.equal(later.length, attempt.total);
   assert.equal(later[0].question.question, wrong);
   assert.deepEqual([later[0].failed, later[0].seen], [2, 2]);
+});
+
+test('anyCorrect: one correct pick is enough; explanations wait for submit', async () => {
+  const call = await user('club-frank');
+  const start = async () => (await call('POST', '/attempts', { examId: 'either' })).body;
+  const url = (a) => `/attempts/${a.id}/questions/1`;
+
+  let attempt = await start();
+  const before = (await call('GET', url(attempt))).body;
+  assert.equal(before.type, 'single');
+  assert.equal(before.explain, undefined);
+  assert.equal(before.explanation, undefined);
+  assert.deepEqual(Object.keys(before.options[0]).sort(), ['key', 'text']);
+  const keyOf = (q, text) => q.options.find((o) => o.text === text).key;
+  const same = [keyOf(before, 'Same answer'), keyOf(before, 'Same answer, reworded')];
+  assert.equal((await call('POST', `${url(attempt)}/submit`, { selected: same })).status, 400);
+  const after = (await call('POST', `${url(attempt)}/submit`, { selected: [same[1]] })).body;
+  assert.equal(after.isCorrect, true);
+  assert.equal(after.explain.memo, 'Either works.');
+  assert.equal(after.options.find((o) => o.key === same[1]).why, 'Also yes.');
+  // "B and D" in the file names the two correct options by their new letters.
+  assert.equal(after.explanation, `${same.join(' and ')} say the same thing.`);
+
+  attempt = await start();
+  const wrongKey = keyOf((await call('GET', url(attempt))).body, 'Wrong one');
+  assert.equal((await call('POST', `${url(attempt)}/submit`, { selected: [wrongKey] })).body.isCorrect, false);
+});
+
+test('a test started before answers were shuffled keeps its order and letters', async () => {
+  const call = await user('club-gina');
+  const attempt = (await call('POST', '/attempts', { examId: 'either' })).body;
+  // Older servers stored each question exactly as in the file, A-D in file order.
+  const [original] = bank.exams.find((e) => e.id === 'either').questions;
+  await db.query('UPDATE attempt_questions SET snapshot = $1 WHERE attempt_id = $2',
+    [JSON.stringify(original), attempt.id]);
+  const url = `/attempts/${attempt.id}/questions/1`;
+  const before = (await call('GET', url)).body;
+  assert.deepEqual(before.options, original.options.map(({ key, text }) => ({ key, text })));
+  const after = (await call('POST', `${url}/submit`, { selected: ['D'] })).body;
+  assert.equal(after.isCorrect, true);
+  assert.deepEqual(after.options, original.options);
+  assert.equal(after.explanation, original.explanation);
 });
 
 test('quit or replaced tests leave no trace', async () => {

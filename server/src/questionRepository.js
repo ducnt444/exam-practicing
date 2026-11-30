@@ -1,8 +1,12 @@
 import { createHash } from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
 
-/** "multiple" when more than one option is correct, otherwise "single". */
-export const questionType = (q) => (q.options.filter((o) => o.isCorrect).length > 1 ? 'multiple' : 'single');
+/**
+ * "multiple" when more than one option is correct, otherwise "single". With anyCorrect,
+ * several options are right but picking any one of them is enough.
+ */
+export const questionType = (q) =>
+  (!q.anyCorrect && q.options.filter((o) => o.isCorrect).length > 1 ? 'multiple' : 'single');
 
 // Questions have no id in the file, so stats recognise one by its wording. The order
 // of options and which are correct don't matter, so fixing an answer keeps its stats.
@@ -87,6 +91,7 @@ export function validate(data) {
       }
       if (!unique(q.options.map((o) => o.key))) fail(`${at}: duplicate option key`);
       if (!q.options.some((o) => o.isCorrect)) fail(`${at}: needs at least one correct option`);
+      if (q.anyCorrect !== undefined && typeof q.anyCorrect !== 'boolean') fail(`${at}: anyCorrect must be true or false`);
       const id = fingerprint(q);
       if (seen.has(id)) fail(`${at}: same question and options as question ${seen.get(id)}`);
       seen.set(id, i + 1);
