@@ -149,6 +149,80 @@
           }
         }
       ]
+    },
+    {
+      "id": "five",
+      "title": "Five options",
+      "questions": [
+        {
+          "question": "Which two steps come before an A/B test? (Choose two.)",
+          "options": [
+            {
+              "key": "A",
+              "text": "Pick the metric",
+              "isCorrect": true
+            },
+            {
+              "key": "B",
+              "text": "Roll out the winner",
+              "isCorrect": false,
+              "why": "Comes after E."
+            },
+            {
+              "key": "C",
+              "text": "Analyse results",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "text": "Size the sample",
+              "isCorrect": true
+            },
+            {
+              "key": "E",
+              "text": "Run the test",
+              "isCorrect": false
+            }
+          ],
+          "explanation": "A plan comes first.\n\nB and E come later.",
+          "explain": {
+            "memo": "A/B tests start with a plan."
+          },
+          "letterRefs": false
+        },
+        {
+          "question": "Which option is last in the file?",
+          "options": [
+            {
+              "key": "A",
+              "text": "First",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "text": "Second",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "text": "Third",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "text": "Fourth",
+              "isCorrect": false
+            },
+            {
+              "key": "E",
+              "text": "Fifth",
+              "isCorrect": true,
+              "why": "Only E."
+            }
+          ],
+          "explanation": "E is right."
+        }
+      ]
     }
   ]
 }

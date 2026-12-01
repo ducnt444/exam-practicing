@@ -3,6 +3,17 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { Confirm, Status } from '../components.jsx';
 
+// Exams in file order, under their group's heading; each group sits where its first exam is.
+function groups(exams) {
+  const byName = new Map();
+  for (const exam of exams) {
+    const key = exam.group ?? `\0${exam.id}`; // ungrouped exams stand alone
+    if (!byName.has(key)) byName.set(key, { name: exam.group, exams: [] });
+    byName.get(key).exams.push(exam);
+  }
+  return [...byName.values()];
+}
+
 export default function Home() {
   const navigate = useNavigate();
   const [data, setData] = useState(null);
@@ -52,21 +63,26 @@ export default function Home() {
           <Link className="button primary" to={`/test/${active.id}`}>Resume test</Link>
         </section>
       )}
-      {data && (
-        <ul className="list">
-          {data.exams.map((exam) => (
-            <li key={exam.id} className="exam">
-              <div>
-                <h2>{exam.title}</h2>
-                <p className="muted">{exam.description}</p>
-              </div>
-              <form className="row" onSubmit={(e) => submit(e, exam.id)}>
-                <button className={active ? '' : 'primary'} disabled={busy}>Start test</button>
-              </form>
-            </li>
-          ))}
-        </ul>
-      )}
+      {data && groups(data.exams).map(({ name, exams }) => (
+        <section key={name ?? exams[0].id} className="exam-group" aria-label={name}>
+          {name && <h2 className="group-title">{name}</h2>}
+          <ul className="list">
+            {exams.map((exam) => (
+              <li key={exam.id} className="exam">
+                <div>
+                  <h3>{exam.title}</h3>
+                  <p className="muted">
+                    {exam.description} · {exam.questionCount} {exam.questionCount === 1 ? 'question' : 'questions'}
+                  </p>
+                </div>
+                <form className="row" onSubmit={(e) => submit(e, exam.id)}>
+                  <button className={active ? '' : 'primary'} disabled={busy}>Start test</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
       {pending && (
         <Confirm title="Discard your current test?" action="Discard and start" danger busy={busy}
           onConfirm={() => start(pending)} onCancel={() => setPending(null)}>
