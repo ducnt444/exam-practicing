@@ -92,9 +92,9 @@ test('full test: hides answers, grades, logs, counts failures', async () => {
     const { body: q } = await call('GET', url);
     assert.deepEqual(Object.keys(q).sort(), ['options', 'position', 'question', 'selected', 'type']);
     for (const o of q.options) assert.deepEqual(Object.keys(o).sort(), ['key', 'text']);
-    // Options come shuffled and lettered A-D again, so match them to the file by text.
+    // Options come shuffled and lettered A, B, C… again, so match them to the file by text.
     const source = new Map(key.get(q.question).options.map((o) => [o.text, o]));
-    assert.deepEqual(q.options.map((o) => o.key), ['A', 'B', 'C', 'D']);
+    assert.deepEqual(q.options.map((o) => o.key), [...'ABCDE'].slice(0, source.size));
     assert.deepEqual(q.options.map((o) => o.text).sort(), [...source.keys()].sort());
     const options = q.options.map((o) => ({ ...source.get(o.text), key: o.key }));
     const { type } = q;
@@ -190,6 +190,31 @@ test('a test started before answers were shuffled keeps its order and letters', 
   assert.equal(after.explanation, original.explanation);
 });
 
+test('five options: lettered A-E; letterRefs false leaves the explanation alone', async () => {
+  const call = await user('club-hana');
+  const attempt = (await call('POST', '/attempts', { examId: 'five' })).body;
+  const keyOf = (q, text) => q.options.find((o) => o.text === text).key;
+  for (const position of [1, 2]) {
+    const url = `/attempts/${attempt.id}/questions/${position}`;
+    const q = (await call('GET', url)).body;
+    assert.deepEqual(q.options.map((o) => o.key), ['A', 'B', 'C', 'D', 'E']);
+    if (q.type === 'multiple') {
+      const picks = [keyOf(q, 'Pick the metric'), keyOf(q, 'Size the sample')];
+      const after = (await call('POST', `${url}/submit`, { selected: picks })).body;
+      assert.equal(after.isCorrect, true);
+      assert.equal(after.explanation, 'A plan comes first.\n\nB and E come later.');
+      assert.equal(after.explain.memo, 'A/B tests start with a plan.');
+      assert.equal(after.options.find((o) => o.text === 'Roll out the winner').why, 'Comes after E.');
+    } else {
+      const fifth = keyOf(q, 'Fifth');
+      const after = (await call('POST', `${url}/submit`, { selected: [fifth] })).body;
+      assert.equal(after.isCorrect, true);
+      assert.equal(after.explanation, `${fifth} is right.`);
+      assert.equal(after.options.find((o) => o.key === fifth).why, `Only ${fifth}.`);
+    }
+  }
+});
+
 test('quit or replaced tests leave no trace', async () => {
   const call = await user('club-dave');
   const one = (await call('POST', '/attempts', { examId, count: 2 })).body;
@@ -207,7 +232,15 @@ test('quit or replaced tests leave no trace', async () => {
 test('question file validation', () => {
   const bad = structuredClone(bank);
   bad.exams[0].questions[0].options.pop();
-  assert.throws(() => validate(bad), /exactly 4 options/);
+  assert.throws(() => validate(bad), /4 or 5 options/);
+
+  const six = structuredClone(bank);
+  six.exams.find((e) => e.id === 'five').questions[0].options.push({ key: 'F', text: 'Sixth', isCorrect: false });
+  assert.throws(() => validate(six), /4 or 5 options/);
+
+  const flag = structuredClone(bank);
+  flag.exams[0].questions[0].letterRefs = 'no';
+  assert.throws(() => validate(flag), /letterRefs must be true or false/);
 
   const none = structuredClone(bank);
   none.exams[0].questions[0].options.forEach((o) => { o.isCorrect = false; });

@@ -18,7 +18,8 @@ export function fingerprint(q) {
 /**
  * The only module that knows where questions are stored. To move to a database,
  * write another class with these same async methods and swap it in index.js:
- *   listExams()               -> [{ id, title, description, questionCount }]
+ *   listExams()               -> [{ id, title, description, group, questionCount }]
+ *                                where group (optional) sorts exams under a heading
  *   getExam(examId)           -> { id, title, description } | null
  *   listQuestionIds(examId)   -> [id]
  *   getQuestion(examId, id)   -> { question, options, explanation } | null
@@ -52,8 +53,8 @@ export class JsonQuestionRepository {
   }
 
   async listExams() {
-    return (await this.#load()).map(({ id, title, description, questions }) => ({
-      id, title, description, questionCount: questions.length,
+    return (await this.#load()).map(({ id, title, description, group, questions }) => ({
+      id, title, description, group, questionCount: questions.length,
     }));
   }
 
@@ -80,18 +81,21 @@ export function validate(data) {
   if (!unique(data.exams.map((e) => e.id))) fail('duplicate exam id');
   for (const exam of data.exams) {
     if (!str(exam.id) || !str(exam.title)) fail('each exam needs an id and a title');
+    if (exam.group !== undefined && !str(exam.group)) fail(`${exam.id}: group must be a name`);
     if (!Array.isArray(exam.questions) || !exam.questions.length) fail(`${exam.id}: no questions`);
     const seen = new Map();
     for (const [i, q] of exam.questions.entries()) {
       const at = `${exam.id}, question ${i + 1}`;
       if (!str(q?.question)) fail(`${at}: needs a question`);
-      if (!Array.isArray(q.options) || q.options.length !== 4) fail(`${at}: needs exactly 4 options`);
+      if (!Array.isArray(q.options) || q.options.length < 4 || q.options.length > 5) fail(`${at}: needs 4 or 5 options`);
       if (!q.options.every((o) => str(o?.key) && str(o?.text) && typeof o.isCorrect === 'boolean')) {
         fail(`${at}: each option needs a key, text and a true/false isCorrect`);
       }
       if (!unique(q.options.map((o) => o.key))) fail(`${at}: duplicate option key`);
       if (!q.options.some((o) => o.isCorrect)) fail(`${at}: needs at least one correct option`);
-      if (q.anyCorrect !== undefined && typeof q.anyCorrect !== 'boolean') fail(`${at}: anyCorrect must be true or false`);
+      for (const flag of ['anyCorrect', 'letterRefs']) {
+        if (q[flag] !== undefined && typeof q[flag] !== 'boolean') fail(`${at}: ${flag} must be true or false`);
+      }
       const id = fingerprint(q);
       if (seen.has(id)) fail(`${at}: same question and options as question ${seen.get(id)}`);
       seen.set(id, i + 1);

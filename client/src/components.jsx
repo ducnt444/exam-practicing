@@ -22,11 +22,16 @@ export function Confirm({ title, children, action, danger, busy, onConfirm, onCa
   );
 }
 
-export const letter = (i) => 'ABCD'[i];
+export const letter = (i) => 'ABCDE'[i];
 
 /** Text where `backticks` mark code. */
 export function Rich({ text }) {
   return String(text ?? '').split('`').map((part, i) => (i % 2 ? <code key={i}>{part}</code> : part));
+}
+
+/** Text where blank lines separate paragraphs. */
+function Paragraphs({ text, className }) {
+  return text.split(/\n{2,}/).map((p, i) => <p key={i} className={className}><Rich text={p} /></p>);
 }
 
 /** Read-only options. Marks the answer key, and the user's picks if given. */
@@ -57,7 +62,7 @@ export function AnswerKey({ question, selected }) {
         })}
       </ul>
       {question.explain ? <Explain question={question} />
-        : question.explanation && <p className="muted">{question.explanation}</p>}
+        : question.explanation && <Paragraphs text={question.explanation} className="muted" />}
     </>
   );
 }
@@ -71,7 +76,7 @@ function Explain({ question }) {
   return (
     <section className="explain" aria-label="Explanation">
       {x.memo && <p className="memo"><strong>Remember:</strong> <Rich text={x.memo} /></p>}
-      {explanation && <p><Rich text={explanation} /></p>}
+      {explanation && <Paragraphs text={explanation} />}
       {anyCorrect && <p className="muted">Any one of the correct answers counts.</p>}
       {x.note && (
         <p className={`note ${x.note.kind}`}><strong>{NOTE_LABELS[x.note.kind] ?? NOTE_LABELS.note}</strong> <Rich text={x.note.text} /></p>

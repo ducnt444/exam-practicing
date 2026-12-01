@@ -63,6 +63,9 @@ button:disabled { opacity: 0.5; cursor: default; }
 .list > li:first-child { border-top: 0; }
 .exam { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem 2rem; flex-wrap: wrap; }
 .exam p { margin: 0; }
+.exam h3 { font-size: 1.125rem; line-height: 1.35; margin: 0; }
+.exam-group + .exam-group { margin-top: 1.75rem; }
+.group-title { font-size: 0.8125rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); padding-bottom: 0.4rem; border-bottom: 2px solid var(--accent); }
 
 .test { display: grid; grid-template-columns: minmax(0, 1fr) 15rem; gap: 1rem; align-items: start; }
 .paper, .sheet { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1.25rem; }
@@ -134,7 +137,9 @@ summary { cursor: pointer; color: var(--accent); padding: 0.25rem 0; }
   :root { font-size: 0.9375rem; line-height: 1.4; }
   main { padding: 0.75rem 0.75rem 2rem; }
   h1 { font-size: 1.35rem; margin-bottom: 0.75rem; }
-  h2 { font-size: 1rem; }
+  h2, .exam h3 { font-size: 1rem; }
+  .group-title { font-size: 0.75rem; }
+  .exam-group + .exam-group { margin-top: 1.25rem; }
   p { margin-bottom: 0.5rem; }
   button, .button, input, select { padding: 0.3rem 0.75rem; min-height: 40px; }
   input, select { font-size: 16px; } /* below 16px, iOS zooms in on focus */
@@ -149,7 +154,10 @@ summary { cursor: pointer; color: var(--accent); padding: 0.25rem 0; }
   .paper { min-height: 0; }
   .paper > .between { padding-top: 0.75rem; }
   .paper-head { font-size: 0.875rem; gap: 0 1rem; padding-bottom: 0.4rem; margin-bottom: 0.6rem; }
-  legend, .question { font-size: 1.0625rem; margin-bottom: 0.25rem; }
+  legend, .question, h2.stem { font-size: 0.9375rem; margin-bottom: 0.25rem; }
+  .option-text, .explain { font-size: 0.875rem; }
+  .why { font-size: 0.8125rem; }
+  .explain h3 { font-size: 0.875rem; }
   .options { gap: 0.4rem; margin: 0.4rem 0; }
   .option, .pick { gap: 0.6rem; padding: 0.4rem 0.6rem; min-height: 40px; }
   .option .bubble { width: 1.6rem; height: 1.6rem; font-size: 0.8rem; }

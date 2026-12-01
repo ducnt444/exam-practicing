@@ -13,8 +13,9 @@ function shuffle(list) {
   return a;
 }
 
-// A standalone capital A-D, so "Chọn A", "loại B, D" and "A/B" match but "D4" and "Bài" don't.
-const LETTER = /(?<![\p{L}\p{M}\p{N}_])[A-D](?![\p{L}\p{M}\p{N}_])/gu;
+const LETTERS = 'ABCDE';
+// A standalone capital A-E, so "Chọn A", "loại B, D" and "A/B" match but "D4" and "Bài" don't.
+const LETTER = /(?<![\p{L}\p{M}\p{N}_])[A-E](?![\p{L}\p{M}\p{N}_])/gu;
 
 // Rewrites option letters in every string of an explanation; sources are links and labels.
 function relabel(value, letters) {
@@ -26,19 +27,21 @@ function relabel(value, letters) {
   return value;
 }
 
-// Puts the options in a random order and letters them A-D again in that order, rewriting
-// the explanations' references to the old letters to match.
+// Puts the options in a random order and letters them A, B, C… again in that order, rewriting
+// the explanations' references to the old letters to match. letterRefs: false marks
+// explanations that never name an option, where "A" is just a word and is left alone.
 function shuffleOptions(q) {
   const options = shuffle(q.options);
-  const letters = new Map(options.map((o, i) => [o.key, 'ABCD'[i]]));
-  if (![...letters.keys()].every((k) => /^[A-D]$/.test(k))) return { ...q, options };
+  const letters = new Map(options.map((o, i) => [o.key, LETTERS[i]]));
+  if (![...letters.keys()].every((k) => /^[A-E]$/.test(k))) return { ...q, options };
+  const fix = q.letterRefs === false ? (v) => v : (v) => relabel(v, letters);
   return {
     ...q,
     options: options.map(({ key, text, isCorrect, ...notes }) => ({
-      key: letters.get(key), text, isCorrect, ...relabel(notes, letters),
+      key: letters.get(key), text, isCorrect, ...fix(notes),
     })),
-    ...(q.explanation !== undefined && { explanation: relabel(q.explanation, letters) }),
-    ...(q.explain !== undefined && { explain: relabel(q.explain, letters) }),
+    ...(q.explanation !== undefined && { explanation: fix(q.explanation) }),
+    ...(q.explain !== undefined && { explain: fix(q.explain) }),
   };
 }
 
