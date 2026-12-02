@@ -2,11 +2,14 @@ import { createHash } from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
 
 /**
- * "multiple" when more than one option is correct, otherwise "single". With anyCorrect,
- * several options are right but picking any one of them is enough.
+ * "yesno" when each option is a statement to answer Yes or No (matchChoice is the right
+ * answer), "multiple" when more than one option is correct, otherwise "single". With
+ * anyCorrect, several options are right but picking any one of them is enough.
  */
-export const questionType = (q) =>
-  (!q.anyCorrect && q.options.filter((o) => o.isCorrect).length > 1 ? 'multiple' : 'single');
+export const questionType = (q) => {
+  if (q.options.some((o) => o.matchChoice !== undefined)) return 'yesno';
+  return !q.anyCorrect && q.options.filter((o) => o.isCorrect).length > 1 ? 'multiple' : 'single';
+};
 
 // Questions have no id in the file, so stats recognise one by its wording. The order
 // of options and which are correct don't matter, so fixing an answer keeps its stats.
@@ -23,7 +26,8 @@ export function fingerprint(q) {
  *   getExam(examId)           -> { id, title, description } | null
  *   listQuestionIds(examId)   -> [id]
  *   getQuestion(examId, id)   -> { question, options, explanation } | null
- *                                where options is [{ key, text, isCorrect }]
+ *                                where options is [{ key, text, isCorrect }], or
+ *                                [{ key, text, matchChoice }] for a Yes/No question
  */
 export class JsonQuestionRepository {
   #path;
@@ -87,12 +91,23 @@ export function validate(data) {
     for (const [i, q] of exam.questions.entries()) {
       const at = `${exam.id}, question ${i + 1}`;
       if (!str(q?.question)) fail(`${at}: needs a question`);
-      if (!Array.isArray(q.options) || q.options.length < 4 || q.options.length > 5) fail(`${at}: needs 4 or 5 options`);
-      if (!q.options.every((o) => str(o?.key) && str(o?.text) && typeof o.isCorrect === 'boolean')) {
-        fail(`${at}: each option needs a key, text and a true/false isCorrect`);
+      const yesNo = Array.isArray(q.options) && q.options.some((o) => o?.matchChoice !== undefined);
+      const [min, max] = yesNo ? [2, 6] : [4, 6];
+      if (!Array.isArray(q.options) || q.options.length < min || q.options.length > max) {
+        fail(`${at}: needs ${min} to ${max} options`);
+      }
+      if (yesNo) {
+        if (!q.options.every((o) => str(o?.key) && str(o?.text) && typeof o.matchChoice === 'boolean' && o.isCorrect === undefined)) {
+          fail(`${at}: each Yes/No option needs a key, text and a true/false matchChoice, and no isCorrect`);
+        }
+        if (q.anyCorrect !== undefined) fail(`${at}: anyCorrect does not apply to a Yes/No question`);
+      } else {
+        if (!q.options.every((o) => str(o?.key) && str(o?.text) && typeof o.isCorrect === 'boolean')) {
+          fail(`${at}: each option needs a key, text and a true/false isCorrect`);
+        }
+        if (!q.options.some((o) => o.isCorrect)) fail(`${at}: needs at least one correct option`);
       }
       if (!unique(q.options.map((o) => o.key))) fail(`${at}: duplicate option key`);
-      if (!q.options.some((o) => o.isCorrect)) fail(`${at}: needs at least one correct option`);
       for (const flag of ['anyCorrect', 'letterRefs']) {
         if (q[flag] !== undefined && typeof q[flag] !== 'boolean') fail(`${at}: ${flag} must be true or false`);
       }

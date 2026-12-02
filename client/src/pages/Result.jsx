@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { AnswerKey, Rich, Status } from '../components.jsx';
-import { withId } from '../questions.js';
+import { hasAnswer, withId } from '../questions.js';
 import { useFetch } from '../useFetch.js';
 
 const addIds = (result) => ({ ...result, questions: result.questions.map(withId) });
@@ -27,7 +27,7 @@ export default function Result() {
         {shown.map((q) => (
           <li key={q.id}>
             <p className={q.isCorrect ? 'verdict ok' : 'verdict bad'}>
-              Question {q.position}: {q.isCorrect ? 'correct' : q.selected.length ? 'wrong' : 'not answered'}
+              Question {q.position}: {q.isCorrect ? 'correct' : hasAnswer(q.selected) ? 'wrong' : 'not answered'}
             </p>
             <h2 className="stem"><Rich text={q.question} /></h2>
             <AnswerKey question={q} selected={q.selected} />

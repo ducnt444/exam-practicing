@@ -90,6 +90,13 @@ legend, .question { font-size: 1.25rem; line-height: 1.35; font-weight: 700; pad
 .option.right { border-color: var(--accent); background: var(--tint); }
 .option.wrong { border-color: var(--bad); background: var(--bad-tint); }
 .option.wrong .bubble { background: var(--bad); border-color: var(--bad); color: var(--on-accent); }
+/* Yes/No rows: letter, statement, then a Yes and a No button. */
+.choices { flex: none; display: flex; gap: 0.4rem; }
+.choice { min-width: 3.5rem; min-height: 2.25rem; padding: 0.25rem 0.75rem; border: 1px solid var(--line); border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; background: var(--paper); }
+.choice.pick:has(:checked) { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.choice.answer { border-color: var(--accent); color: var(--accent); border-width: 2px; }
+.choice.picked { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.choice.miss { background: var(--bad); border-color: var(--bad); color: var(--on-accent); }
 .why { display: block; margin-top: 0.2rem; font-size: 0.9rem; color: var(--muted); }
 .trap { display: block; color: var(--warn); }
 
@@ -161,6 +168,9 @@ summary { cursor: pointer; color: var(--accent); padding: 0.25rem 0; }
   .options { gap: 0.4rem; margin: 0.4rem 0; }
   .option, .pick { gap: 0.6rem; padding: 0.4rem 0.6rem; min-height: 40px; }
   .option .bubble { width: 1.6rem; height: 1.6rem; font-size: 0.8rem; }
+  .option.yesno { flex-wrap: wrap; }
+  .option.yesno .choices { margin-left: auto; }
+  .choice { min-width: 3.25rem; min-height: 40px; }
   .sheet-grid .bubble { width: 36px; height: 36px; }
   th, td { padding: 0.5rem 0.75rem 0.5rem 0; }
   .score strong { font-size: 1.9rem; }
