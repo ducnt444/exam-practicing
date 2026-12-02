@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { questionType } from './questions.js';
+import { hasAnswer, questionType } from './questions.js';
 
 export function Status({ loading, error }) {
   if (error) return <p className="error" role="alert">{error.message}</p>;
@@ -22,7 +22,7 @@ export function Confirm({ title, children, action, danger, busy, onConfirm, onCa
   );
 }
 
-export const letter = (i) => 'ABCDE'[i];
+export const letter = (i) => 'ABCDEF'[i];
 
 /** Text where `backticks` mark code. */
 export function Rich({ text }) {
@@ -34,9 +34,54 @@ function Paragraphs({ text, className }) {
   return text.split(/\n{2,}/).map((p, i) => <p key={i} className={className}><Rich text={p} /></p>);
 }
 
+const yesNo = (value) => (value ? 'Yes' : 'No');
+
+/** Read-only Yes/No rows. Marks the right answer of each row, and the user's if given. */
+function YesNoKey({ question, selected }) {
+  const answers = hasAnswer(selected) ? selected : null;
+  return (
+    <ul className="options">
+      {question.options.map((o, i) => {
+        const mine = answers?.[o.key];
+        const state = !selected ? '' : mine === o.matchChoice ? 'right' : 'wrong';
+        const note = [mine !== undefined && `your answer ${yesNo(mine)}`, `correct ${yesNo(o.matchChoice)}`]
+          .filter(Boolean).join(', ');
+        return (
+          <li key={o.key} className={`option yesno ${state}`}>
+            <span className="bubble" aria-hidden="true">{letter(i)}</span>
+            <span className="option-text">
+              <Rich text={o.text} />
+              {o.why && <span className="why"><Rich text={o.why} /></span>}
+            </span>
+            <span className="choices" aria-hidden="true">
+              {[true, false].map((value) => (
+                <span key={yesNo(value)} className={[
+                  'choice',
+                  value === o.matchChoice && 'answer',
+                  value === mine && (mine === o.matchChoice ? 'picked' : 'miss'),
+                ].filter(Boolean).join(' ')}>{yesNo(value)}</span>
+              ))}
+            </span>
+            <span className="sr-only">{note}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 /** Read-only options. Marks the answer key, and the user's picks if given. */
 export function AnswerKey({ question, selected }) {
   const type = questionType(question);
+  if (type === 'yesno') {
+    return (
+      <>
+        <YesNoKey question={question} selected={selected} />
+        {question.explain ? <Explain question={question} />
+          : question.explanation && <Paragraphs text={question.explanation} className="muted" />}
+      </>
+    );
+  }
   return (
     <>
       <ul className="options">

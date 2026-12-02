@@ -223,6 +223,69 @@
           "explanation": "E is right."
         }
       ]
+    },
+    {
+      "id": "yesno",
+      "title": "Yes/No and six options",
+      "questions": [
+        {
+          "question": "Which statements are true?",
+          "options": [
+            {
+              "key": "A",
+              "text": "Water is wet",
+              "matchChoice": true
+            },
+            {
+              "key": "B",
+              "text": "Fire is cold",
+              "matchChoice": false
+            },
+            {
+              "key": "C",
+              "text": "Ice is frozen water",
+              "matchChoice": true
+            }
+          ]
+        },
+        {
+          "question": "Pick the two primes.",
+          "letterRefs": false,
+          "options": [
+            {
+              "key": "A",
+              "text": "Two",
+              "isCorrect": true,
+              "why": "A prime."
+            },
+            {
+              "key": "B",
+              "text": "Four",
+              "isCorrect": false
+            },
+            {
+              "key": "C",
+              "text": "Six",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "text": "Eight",
+              "isCorrect": false
+            },
+            {
+              "key": "E",
+              "text": "Nine",
+              "isCorrect": false
+            },
+            {
+              "key": "F",
+              "text": "Three",
+              "isCorrect": true
+            }
+          ]
+        }
+      ]
     }
   ]
 }

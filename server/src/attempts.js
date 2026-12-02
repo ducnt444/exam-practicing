@@ -13,9 +13,9 @@ function shuffle(list) {
   return a;
 }
 
-const LETTERS = 'ABCDE';
-// A standalone capital A-E, so "Chọn A", "loại B, D" and "A/B" match but "D4" and "Bài" don't.
-const LETTER = /(?<![\p{L}\p{M}\p{N}_])[A-E](?![\p{L}\p{M}\p{N}_])/gu;
+const LETTERS = 'ABCDEF';
+// A standalone capital A-F, so "Chọn A", "loại B, D" and "A/B" match but "D4" and "Bài" don't.
+const LETTER = /(?<![\p{L}\p{M}\p{N}_])[A-F](?![\p{L}\p{M}\p{N}_])/gu;
 
 // Rewrites option letters in every string of an explanation; sources are links and labels.
 function relabel(value, letters) {
@@ -33,22 +33,43 @@ function relabel(value, letters) {
 function shuffleOptions(q) {
   const options = shuffle(q.options);
   const letters = new Map(options.map((o, i) => [o.key, LETTERS[i]]));
-  if (![...letters.keys()].every((k) => /^[A-E]$/.test(k))) return { ...q, options };
+  if (![...letters.keys()].every((k) => /^[A-F]$/.test(k))) return { ...q, options };
   const fix = q.letterRefs === false ? (v) => v : (v) => relabel(v, letters);
   return {
     ...q,
-    options: options.map(({ key, text, isCorrect, ...notes }) => ({
-      key: letters.get(key), text, isCorrect, ...fix(notes),
+    options: options.map(({ key, text, isCorrect, matchChoice, ...notes }) => ({
+      key: letters.get(key), text, isCorrect, matchChoice, ...fix(notes),
     })),
     ...(q.explanation !== undefined && { explanation: fix(q.explanation) }),
     ...(q.explain !== undefined && { explain: fix(q.explain) }),
   };
 }
 
-// All correct options and nothing else, or with anyCorrect a single correct one.
-const isCorrect = (selected, q) => (q.anyCorrect
-  ? selected.length === 1 && q.options.some((o) => o.isCorrect && o.key === selected[0])
-  : q.options.every((o) => o.isCorrect === selected.includes(o.key)));
+// All correct options and nothing else, or with anyCorrect a single correct one. A Yes/No
+// question's answer is { key: true for Yes, false for No }, and every row must be right.
+function isCorrect(selected, q) {
+  if (questionType(q) === 'yesno') return q.options.every((o) => selected[o.key] === o.matchChoice);
+  return q.anyCorrect
+    ? selected.length === 1 && q.options.some((o) => o.isCorrect && o.key === selected[0])
+    : q.options.every((o) => o.isCorrect === selected.includes(o.key));
+}
+
+// A list of distinct option keys (one for a single-answer question), or for a Yes/No
+// question a Yes or No for every row and nothing else.
+function isValidAnswer(selected, q) {
+  const type = questionType(q);
+  const keys = q.options.map((o) => o.key);
+  if (type === 'yesno') {
+    return selected !== null && typeof selected === 'object' && !Array.isArray(selected)
+      && Object.keys(selected).length === keys.length
+      && keys.every((k) => Object.hasOwn(selected, k) && typeof selected[k] === 'boolean');
+  }
+  return Array.isArray(selected)
+    && selected.length > 0
+    && new Set(selected).size === selected.length
+    && selected.every((s) => keys.includes(s))
+    && (type === 'multiple' || selected.length === 1);
+}
 
 const summary = (a) => ({
   id: a.id,
@@ -168,12 +189,7 @@ export function attemptRoutes(db, questions) {
       const { snapshot: q, position, is_correct: graded } = await findQuestion(tx, attempt, req);
       if (graded !== null) throw new HttpError(409, 'This question is already submitted.');
       const selected = req.body?.selected;
-      const valid = Array.isArray(selected)
-        && selected.length > 0
-        && new Set(selected).size === selected.length
-        && selected.every((s) => q.options.some((o) => o.key === s))
-        && (questionType(q) === 'multiple' || selected.length === 1);
-      if (!valid) throw new HttpError(400, 'Invalid answer.');
+      if (!isValidAnswer(selected, q)) throw new HttpError(400, 'Invalid answer.');
       const { rows } = await tx.query(`
         UPDATE attempt_questions SET selected = $1, is_correct = $2
         WHERE attempt_id = $3 AND position = $4 RETURNING *`,

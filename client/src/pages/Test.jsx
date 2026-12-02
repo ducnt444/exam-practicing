@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { AnswerKey, Confirm, letter, Rich, Status } from '../components.jsx';
-import { withId } from '../questions.js';
+import { instructions, withId } from '../questions.js';
 import { useFetch } from '../useFetch.js';
 
 export default function Test() {
@@ -49,10 +49,12 @@ function Runner({ attempt }) {
     return () => { live = false; };
   }, [id, position, retry]);
 
-  function choose(key) {
+  // value is Yes (true) or No (false) for a row of a Yes/No question, whose answer is { key: value }.
+  function choose(key, value) {
     const { type, selected: old } = question;
-    const selected = type === 'single' ? [key]
-      : old.includes(key) ? old.filter((s) => s !== key) : [...old, key];
+    const selected = type === 'yesno' ? { ...(Array.isArray(old) ? {} : old), [key]: value }
+      : type === 'single' ? [key]
+        : old.includes(key) ? old.filter((s) => s !== key) : [...old, key];
     setQuestion({ ...question, selected });
     drafts.current.set(position, selected);
   }
@@ -87,6 +89,10 @@ function Runner({ attempt }) {
   const quit = () => end(() => api.del(`/attempts/${id}`), '/');
 
   const submitted = question?.isCorrect !== undefined;
+  // A Yes/No question needs an answer on every row.
+  const ready = question?.type === 'yesno'
+    ? question.options.every((o) => typeof question.selected[o.key] === 'boolean')
+    : question?.selected.length > 0;
   const left = results.filter((r) => r === null).length;
   const answered = total - left;
   const correct = results.filter(Boolean).length;
@@ -108,9 +114,23 @@ function Runner({ attempt }) {
         {question && !submitted && (
           <fieldset key={question.id} disabled={busy}>
             <legend><Rich text={question.question} /></legend>
-            <p className="muted">{question.type === 'single' ? 'Choose one answer' : 'Choose all answers that apply'}</p>
+            <p className="muted">{instructions[question.type]}</p>
             <div className="options">
-              {question.options.map((o, i) => (
+              {question.type === 'yesno' ? question.options.map((o, i) => (
+                <div key={o.key} className="option yesno" role="radiogroup" aria-labelledby={`row-${o.key}`}>
+                  <span className="bubble" aria-hidden="true">{letter(i)}</span>
+                  <span className="option-text" id={`row-${o.key}`}><Rich text={o.text} /></span>
+                  <span className="choices">
+                    {[['Yes', true], ['No', false]].map(([label, value]) => (
+                      <label key={label} className="choice pick">
+                        <input type="radio" name={`answer-${o.key}`}
+                          checked={question.selected[o.key] === value} onChange={() => choose(o.key, value)} />
+                        {label}
+                      </label>
+                    ))}
+                  </span>
+                </div>
+              )) : question.options.map((o, i) => (
                 <label key={o.key} className="option pick">
                   <input type={question.type === 'single' ? 'radio' : 'checkbox'} name="answer"
                     checked={question.selected.includes(o.key)} onChange={() => choose(o.key)} />
@@ -124,7 +144,7 @@ function Runner({ attempt }) {
         {submitted && (
           <div key={question.id}>
             <h2 className="question"><Rich text={question.question} /></h2>
-            <p className="muted">{question.type === 'single' ? 'Choose one answer' : 'Choose all answers that apply'}</p>
+            <p className="muted">{instructions[question.type]}</p>
             <AnswerKey question={question} selected={question.selected} />
           </div>
         )}
@@ -132,7 +152,7 @@ function Runner({ attempt }) {
         <div className="row between">
           <button disabled={busy || position === 1} onClick={() => setPosition(position - 1)}>Previous</button>
           {!submitted && (
-            <button key="submit" className="primary" disabled={busy || !question?.selected.length} onClick={submit}>Submit</button>
+            <button key="submit" className="primary" disabled={busy || !ready} onClick={submit}>Submit</button>
           )}
           {/* e.detail > 1 is the second half of a double-click on Submit: don't skip the result. */}
           {submitted && position < total && (
