@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api.js';
-import { AnswerKey, Confirm, letter, Rich, Status } from '../components.jsx';
+import { AnswerKey, Confirm, Explanation, letter, Rich, Status } from '../components.jsx';
 import { instructions, withId } from '../questions.js';
 import { useFetch } from '../useFetch.js';
 
@@ -11,6 +11,8 @@ export default function Test() {
   if (loading || error) return <Status loading={loading} error={error} />;
   return <Runner key={id} attempt={data} />;
 }
+
+const MODE_KEY = 'learningMode';
 
 const percent = (part, whole) => (whole ? Math.round((100 * part) / whole) : 0);
 
@@ -27,15 +29,20 @@ function Runner({ attempt }) {
   const [dialog, setDialog] = useState(null); // 'quit' | 'finish'
   const [busy, setBusy] = useState(false);
   const [retry, setRetry] = useState(0);
+  // Quick learning shows each unanswered question's answer key right away, recording nothing.
+  const [quick, setQuick] = useState(() => localStorage.getItem(MODE_KEY) === 'quick');
 
   const drafts = useRef(new Map()); // position -> choice not submitted yet
+  const optionsRef = useRef(null);
+  const onKey = useRef(null);
+  const forward = useRef(null); // the button that goes on once a question is graded
 
   useEffect(() => {
     let live = true;
     setQuestion(null);
     (async () => {
       try {
-        const q = await api.get(`/attempts/${id}/questions/${position}`);
+        const q = await api.get(`/attempts/${id}/questions/${position}${quick ? '/answer' : ''}`);
         if (!live) return;
         const draft = drafts.current.get(position);
         const submitted = q.isCorrect !== undefined;
@@ -47,7 +54,12 @@ function Runner({ attempt }) {
       }
     })();
     return () => { live = false; };
-  }, [id, position, retry]);
+  }, [id, position, retry, quick]);
+
+  function changeMode(next) {
+    setQuick(next);
+    localStorage.setItem(MODE_KEY, next ? 'quick' : 'normal');
+  }
 
   // value is Yes (true) or No (false) for a row of a Yes/No question, whose answer is { key: value }.
   function choose(key, value) {
@@ -93,6 +105,57 @@ function Runner({ attempt }) {
   const ready = question?.type === 'yesno'
     ? question.options.every((o) => typeof question.selected[o.key] === 'boolean')
     : question?.selected.length > 0;
+  // Quick learning: the answer key of a question not answered yet.
+  const revealed = question?.revealed === true;
+  const shown = submitted || revealed; // the answer key is on screen
+  const picking = question && !shown && question.type !== 'yesno';
+
+  const goTo = (p) => { if (!busy && p >= 1 && p <= total) setPosition(p); };
+
+  // Keys: 1-6 pick A-F, Enter submits (then goes on),
+  // Left/Right move between questions. The handler is replaced each render to see current state.
+  onKey.current = (e) => {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || dialog) return;
+    const target = e.target;
+    if (target.closest?.('textarea, select, [contenteditable], input:not([type=radio], [type=checkbox]), .mode')) return;
+    const inputs = [...(optionsRef.current?.querySelectorAll('input') ?? [])];
+    const focus = (input) => input?.focus({ focusVisible: true });
+
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      // Leave a Yes/No row's own Yes/No radios alone.
+      if (question?.type === 'yesno' && target.type === 'radio') return;
+      e.preventDefault();
+      goTo(position + (e.key === 'ArrowLeft' ? -1 : 1));
+    } else if (picking && !busy && /^[1-9]$/.test(e.key)) {
+      const i = Number(e.key) - 1;
+      if (i >= question.options.length) return;
+      e.preventDefault();
+      choose(question.options[i].key);
+      focus(inputs[i]);
+    } else if (e.key === 'Enter' && !e.repeat) {
+      // Enter on a button or link does what it says.
+      if (target.closest?.('button, a, summary')) return;
+      if (question && !shown) {
+        if (!busy && ready) { e.preventDefault(); submit(); }
+      } else if (shown && !busy) {
+        e.preventDefault();
+        if (position < total) goTo(position + 1); else setDialog('finish');
+      }
+    }
+  };
+
+  // Once the answer is on screen, the button that goes on gets the focus, unless the mode
+  // switch has it.
+  useEffect(() => {
+    if (shown && !document.activeElement?.closest('.mode')) forward.current?.focus();
+  }, [shown, question?.id]);
+
+  useEffect(() => {
+    const listener = (e) => onKey.current(e);
+    document.addEventListener('keydown', listener);
+    return () => document.removeEventListener('keydown', listener);
+  }, []);
+
   const left = results.filter((r) => r === null).length;
   const answered = total - left;
   const correct = results.filter(Boolean).length;
@@ -111,11 +174,11 @@ function Runner({ attempt }) {
           </div>
         )}
         {!question && !error && <p className="muted" role="status">Loading…</p>}
-        {question && !submitted && (
+        {question && !shown && (
           <fieldset key={question.id} disabled={busy}>
             <legend><Rich text={question.question} /></legend>
             <p className="muted">{instructions[question.type]}</p>
-            <div className="options">
+            <div className="options" ref={optionsRef}>
               {question.type === 'yesno' ? question.options.map((o, i) => (
                 <div key={o.key} className="option yesno" role="radiogroup" aria-labelledby={`row-${o.key}`}>
                   <span className="bubble" aria-hidden="true">{letter(i)}</span>
@@ -141,32 +204,47 @@ function Runner({ attempt }) {
             </div>
           </fieldset>
         )}
-        {submitted && (
+        {shown && (
           <div key={question.id}>
             <h2 className="question"><Rich text={question.question} /></h2>
             <p className="muted">{instructions[question.type]}</p>
-            <AnswerKey question={question} selected={question.selected} />
+            <AnswerKey question={question} selected={submitted ? question.selected : undefined} explanation={false} />
           </div>
         )}
         <p className="sr-only" role="status">{submitted ? (question.isCorrect ? 'Correct' : 'Wrong') : ''}</p>
         <div className="row between">
-          <button disabled={busy || position === 1} onClick={() => setPosition(position - 1)}>Previous</button>
-          {!submitted && (
-            <button key="submit" className="primary" disabled={busy || !ready} onClick={submit}>Submit</button>
-          )}
-          {/* e.detail > 1 is the second half of a double-click on Submit: don't skip the result. */}
-          {submitted && position < total && (
-            <button key="next" className="primary" autoFocus
-              onClick={(e) => { if (e.detail < 2) setPosition(position + 1); }}>Next</button>
-          )}
-          {submitted && position === total && (
-            <button key="finish" className="primary" autoFocus
-              onClick={(e) => { if (e.detail < 2) setDialog('finish'); }}>Finish test</button>
+          <div className="row tight">
+            <button disabled={busy || position === 1} onClick={() => goTo(position - 1)}>Prev</button>
+            <button disabled={busy || position === total} onClick={() => goTo(position + 1)}>Next</button>
+          </div>
+          {/* Submit, then the same button goes on. e.detail > 1 is the second half of a
+              double-click on Submit: don't skip the result. */}
+          {shown ? (
+            <button ref={forward} className="primary go" disabled={busy}
+              aria-label={position < total ? 'Next question' : undefined}
+              onClick={(e) => {
+                if (e.detail > 1) return;
+                if (position < total) goTo(position + 1); else setDialog('finish');
+              }}>{position < total ? <span className="arrow" aria-hidden="true">→</span> : 'Finish test'}</button>
+          ) : (
+            <button className="primary go" disabled={busy || !ready} onClick={submit}>Submit</button>
           )}
         </div>
+        {/* Below the buttons, so Next is reachable without scrolling past a long explanation. */}
+        {shown && <div key={`why-${question.id}`} className="after"><Explanation question={question} /></div>}
       </section>
 
       <aside className="sheet" aria-label="Answer sheet">
+        <fieldset className="mode">
+          <legend className="sr-only">Learning mode</legend>
+          {[['Normal learning', false], ['Quick learning', true]].map(([label, value]) => (
+            <label key={label}>
+              <input type="radio" name="mode" checked={quick === value} disabled={busy}
+                onChange={() => changeMode(value)} />
+              {label}
+            </label>
+          ))}
+        </fieldset>
         <p>
           {answered} of {total} answered ({percent(answered, total)}%)
           <br />
@@ -180,6 +258,11 @@ function Runner({ attempt }) {
               disabled={busy} onClick={() => setPosition(i + 1)}>{i + 1}</button>
           ))}
         </div>
+        <ul className="muted keys" aria-label="Keyboard shortcuts">
+          <li><kbd>1</kbd>–<kbd>{Math.min(question?.options.length ?? 6, 9)}</kbd> pick an answer</li>
+          <li><kbd>Enter</kbd> submit</li>
+          <li><kbd>←</kbd> <kbd>→</kbd> previous or next question</li>
+        </ul>
         <button onClick={() => setDialog('finish')}>Finish test</button>
         <button className="quiet danger-text" onClick={() => setDialog('quit')}>Quit test</button>
       </aside>

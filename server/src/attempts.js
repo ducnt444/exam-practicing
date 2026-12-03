@@ -71,10 +71,12 @@ function isValidAnswer(selected, q) {
     && (type === 'multiple' || selected.length === 1);
 }
 
-const summary = (a) => ({
+// titles: exam id -> its current title. A test shows that, so a renamed exam is renamed in
+// old tests too; the title saved with the test is for exams no longer in the file.
+const summary = (a, titles) => ({
   id: a.id,
   examId: a.exam_id,
-  examTitle: a.exam_title,
+  examTitle: titles.get(a.exam_id) ?? a.exam_title,
   total: a.total,
   correct: a.correct_count,
   startedAt: a.started_at,
@@ -103,28 +105,33 @@ async function findQuestion(conn, attempt, req) {
   return rows[0];
 }
 
-const withProgress = async (conn, a) => ({
-  ...summary(a),
+const withProgress = async (conn, a, titles) => ({
+  ...summary(a, titles),
   // Per question: true = correct, false = wrong, null = not submitted yet.
   results: (await questionsOf(conn, a.id)).map((r) => r.is_correct),
 });
 
-// The answer key and explanations are included only once the question has been submitted.
-function questionView(row) {
+// The answer key and explanations are included once the question has been submitted, or
+// when asked to reveal them (Quick learning mode), which grades and records nothing.
+function questionView(row, reveal = false) {
   const { question, options, explanation, explain } = row.snapshot;
   const submitted = row.is_correct !== null;
+  const open = submitted || reveal;
   return {
     position: row.position,
     type: questionType(row.snapshot),
     question,
-    options: submitted ? options : options.map(({ key, text }) => ({ key, text })),
+    options: open ? options : options.map(({ key, text }) => ({ key, text })),
     selected: row.selected,
-    ...(submitted && { isCorrect: row.is_correct, explanation, explain }),
+    ...(open && { explanation, explain }),
+    ...(reveal && !submitted && { revealed: true }),
+    ...(submitted && { isCorrect: row.is_correct }),
   };
 }
 
 export function attemptRoutes(db, questions) {
   const router = Router();
+  const titles = async () => new Map((await questions.listExams()).map((e) => [e.id, e.title]));
 
   for (const name of ['id', 'position']) {
     router.param(name, (req, res, next, value) => {
@@ -164,7 +171,7 @@ export function attemptRoutes(db, questions) {
         INSERT INTO attempt_questions (attempt_id, position, question_id, snapshot)
         SELECT $1, n, q->>'id', q->'question' FROM jsonb_array_elements($2::jsonb) WITH ORDINALITY AS t(q, n)`,
         [row.id, JSON.stringify(picked)]);
-      return withProgress(tx, row);
+      return withProgress(tx, row, new Map());
     });
     res.status(201).json(attempt);
   });
@@ -172,15 +179,20 @@ export function attemptRoutes(db, questions) {
   router.get('/attempts/active', async (req, res) => {
     const { rows: [attempt] } = await db.query(
       'SELECT * FROM attempts WHERE user_id = $1 AND finished_at IS NULL', [req.user.id]);
-    res.json(attempt ? await withProgress(db, attempt) : null);
+    res.json(attempt ? await withProgress(db, attempt, await titles()) : null);
   });
 
   router.get('/attempts/:id', async (req, res) => {
-    res.json(await withProgress(db, checkActive(await findAttempt(db, req))));
+    res.json(await withProgress(db, checkActive(await findAttempt(db, req)), await titles()));
   });
 
   router.get('/attempts/:id/questions/:position', async (req, res) => {
     res.json(questionView(await findQuestion(db, checkActive(await findAttempt(db, req)), req)));
+  });
+
+  // The answer key without answering: the question stays unanswered and can still be submitted.
+  router.get('/attempts/:id/questions/:position/answer', async (req, res) => {
+    res.json(questionView(await findQuestion(db, checkActive(await findAttempt(db, req)), req), true));
   });
 
   // Grades one question, reveals its answer and locks it.
@@ -210,7 +222,7 @@ export function attemptRoutes(db, questions) {
         WHERE id = $1 RETURNING *`, [attempt.id]);
       return row;
     });
-    res.json(summary(finished));
+    res.json(summary(finished, await titles()));
   });
 
   router.delete('/attempts/:id', async (req, res) => {
@@ -222,14 +234,15 @@ export function attemptRoutes(db, questions) {
     const { rows } = await db.query(`
       SELECT * FROM attempts WHERE user_id = $1 AND finished_at IS NOT NULL ORDER BY finished_at DESC`,
       [req.user.id]);
-    res.json(rows.map(summary));
+    const names = await titles();
+    res.json(rows.map((a) => summary(a, names)));
   });
 
   router.get('/history/:id', async (req, res) => {
     const attempt = await findAttempt(db, req);
     if (!attempt?.finished_at) throw new HttpError(404, 'Result not found.');
     res.json({
-      ...summary(attempt),
+      ...summary(attempt, await titles()),
       questions: (await questionsOf(db, attempt.id)).map((r) => ({
         ...r.snapshot,
         position: r.position,
@@ -240,6 +253,7 @@ export function attemptRoutes(db, questions) {
   });
 
   router.get('/stats', async (req, res) => {
+    const names = await titles();
     const { rows } = await db.query(`
       WITH mine AS (
         SELECT a.exam_id, a.exam_title, q.question_id, q.snapshot, q.is_correct,
@@ -254,7 +268,7 @@ export function attemptRoutes(db, questions) {
       ORDER BY failed DESC, failed * 1.0 / seen DESC, exam_id, question_id`, [req.user.id]);
     res.json(rows.map((r) => ({
       examId: r.exam_id,
-      examTitle: r.exam_title,
+      examTitle: names.get(r.exam_id) ?? r.exam_title,
       seen: r.seen,
       failed: r.failed,
       lastCorrect: r.is_correct,

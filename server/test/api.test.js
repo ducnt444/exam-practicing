@@ -174,6 +174,34 @@ test('anyCorrect: one correct pick is enough; explanations wait for submit', asy
   assert.equal((await call('POST', `${url(attempt)}/submit`, { selected: [wrongKey] })).body.isCorrect, false);
 });
 
+test('quick learning: the answer key is shown without grading or recording anything', async () => {
+  const call = await user('club-quinn');
+  const attempt = (await call('POST', '/attempts', { examId: 'either' })).body;
+  const url = `/attempts/${attempt.id}/questions/1`;
+
+  const shown = await call('GET', `${url}/answer`);
+  assert.equal(shown.status, 200);
+  assert.equal(shown.body.isCorrect, undefined);
+  assert.equal(shown.body.revealed, true);
+  assert.equal(shown.body.explain.memo, 'Either works.');
+  assert.ok(shown.body.options.some((o) => o.isCorrect));
+  assert.deepEqual(shown.body.selected, []);
+
+  // Still unanswered, so it can be submitted as usual.
+  assert.equal((await call('GET', url)).body.explain, undefined);
+  assert.deepEqual((await call('GET', `/attempts/${attempt.id}`)).body.results, attempt.results);
+  const right = shown.body.options.find((o) => o.isCorrect).key;
+  assert.equal((await call('POST', `${url}/submit`, { selected: [right] })).body.isCorrect, true);
+  // Once submitted, it shows the graded answer as usual.
+  const graded = (await call('GET', `${url}/answer`)).body;
+  assert.equal(graded.isCorrect, true);
+  assert.equal(graded.revealed, undefined);
+
+  // Someone else's test, or a missing question, is not found.
+  assert.equal((await (await user('club-rita'))('GET', `${url}/answer`)).status, 404);
+  assert.equal((await call('GET', `/attempts/${attempt.id}/questions/999/answer`)).status, 404);
+});
+
 test('a test started before answers were shuffled keeps its order and letters', async () => {
   const call = await user('club-gina');
   const attempt = (await call('POST', '/attempts', { examId: 'either' })).body;
