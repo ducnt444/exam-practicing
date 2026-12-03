@@ -81,7 +81,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 legend, .question, .stem { white-space: pre-line; }
 code { font: 0.9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 0 0.25em; }
-legend, .question { font-size: 1.25rem; line-height: 1.35; font-weight: 700; padding: 0; width: 100%; margin-bottom: 0.25rem; overflow-wrap: anywhere; }
+legend, .question { font-size: 1.125rem; line-height: 1.35; font-weight: 700; padding: 0; width: 100%; margin-bottom: 0.25rem; overflow-wrap: anywhere; }
 
 .options { list-style: none; display: grid; gap: 0.4rem; margin: 0.5rem 0; padding: 0; }
 .option { display: flex; align-items: center; gap: 0.85rem; border: 1px solid var(--line); border-radius: 6px; padding: 0.45rem 0.75rem; position: relative; }

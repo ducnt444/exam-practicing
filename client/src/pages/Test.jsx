@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api.js';
-import { AnswerKey, Confirm, Explanation, letter, Rich, Status } from '../components.jsx';
+import { AnswerKey, Confirm, Explanation, letter, Rich, Status, Stem } from '../components.jsx';
 import { instructions, withId } from '../questions.js';
 import { useFetch } from '../useFetch.js';
 
@@ -176,7 +176,7 @@ function Runner({ attempt }) {
         {!question && !error && <p className="muted" role="status">Loading…</p>}
         {question && !shown && (
           <fieldset key={question.id} disabled={busy}>
-            <legend><Rich text={question.question} /></legend>
+            <legend><Stem text={question.question} /></legend>
             <p className="muted">{instructions[question.type]}</p>
             <div className="options" ref={optionsRef}>
               {question.type === 'yesno' ? question.options.map((o, i) => (
@@ -206,7 +206,7 @@ function Runner({ attempt }) {
         )}
         {shown && (
           <div key={question.id}>
-            <h2 className="question"><Rich text={question.question} /></h2>
+            <h2 className="question"><Stem text={question.question} /></h2>
             <p className="muted">{instructions[question.type]}</p>
             <AnswerKey question={question} selected={submitted ? question.selected : undefined} explanation={false} />
           </div>
