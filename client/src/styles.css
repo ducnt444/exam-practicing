@@ -65,6 +65,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 .exam { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem 2rem; flex-wrap: wrap; }
 .exam p { margin: 0; }
 .exam h3 { font-size: 1.125rem; line-height: 1.35; margin: 0; }
+.notice { display: inline-block; font-size: 0.8125rem; font-weight: 700; color: var(--warn); background: var(--warn-tint); border-radius: 4px; padding: 0.05rem 0.45rem; vertical-align: 0.1em; }
 .exam-group + .exam-group { margin-top: 1.75rem; }
 .group-title { font-size: 0.8125rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); padding-bottom: 0.4rem; border-bottom: 2px solid var(--accent); }
 

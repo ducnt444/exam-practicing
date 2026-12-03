@@ -70,7 +70,10 @@ export default function Home() {
             {exams.map((exam) => (
               <li key={exam.id} className="exam">
                 <div>
-                  <h3>{exam.title}</h3>
+                  <h3>
+                    {exam.title}
+                    {exam.notice && <> <span className="notice">{exam.notice}</span></>}
+                  </h3>
                   <p className="muted">
                     {exam.description} · {exam.questionCount} {exam.questionCount === 1 ? 'question' : 'questions'}
                   </p>
