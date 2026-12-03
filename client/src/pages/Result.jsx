@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { AnswerKey, Rich, Status } from '../components.jsx';
+import { AnswerKey, Status, Stem } from '../components.jsx';
 import { hasAnswer, withId } from '../questions.js';
 import { useFetch } from '../useFetch.js';
 
@@ -29,7 +29,7 @@ export default function Result() {
             <p className={q.isCorrect ? 'verdict ok' : 'verdict bad'}>
               Question {q.position}: {q.isCorrect ? 'correct' : hasAnswer(q.selected) ? 'wrong' : 'not answered'}
             </p>
-            <h2 className="stem"><Rich text={q.question} /></h2>
+            <h2 className="stem"><Stem text={q.question} /></h2>
             <AnswerKey question={q} selected={q.selected} />
           </li>
         ))}
