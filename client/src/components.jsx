@@ -70,15 +70,23 @@ function YesNoKey({ question, selected }) {
   );
 }
 
-/** Read-only options. Marks the answer key, and the user's picks if given. */
-export function AnswerKey({ question, selected }) {
+/** Why the answer is right: the full explanation if there is one, else the short text. */
+export function Explanation({ question }) {
+  if (question.explain) return <Explain question={question} />;
+  return question.explanation ? <Paragraphs text={question.explanation} className="muted" /> : null;
+}
+
+/**
+ * Read-only options. Marks the answer key, and the user's picks if given.
+ * explanation={false} leaves out the explanation, for pages that show it elsewhere.
+ */
+export function AnswerKey({ question, selected, explanation = true }) {
   const type = questionType(question);
   if (type === 'yesno') {
     return (
       <>
         <YesNoKey question={question} selected={selected} />
-        {question.explain ? <Explain question={question} />
-          : question.explanation && <Paragraphs text={question.explanation} className="muted" />}
+        {explanation && <Explanation question={question} />}
       </>
     );
   }
@@ -106,8 +114,7 @@ export function AnswerKey({ question, selected }) {
           );
         })}
       </ul>
-      {question.explain ? <Explain question={question} />
-        : question.explanation && <Paragraphs text={question.explanation} className="muted" />}
+      {explanation && <Explanation question={question} />}
     </>
   );
 }

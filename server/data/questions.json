@@ -2,7 +2,7 @@
   "exams": [
     {
       "id": "ccao-f",
-      "title": "Claude Certified Associate – Foundations",
+      "title": "Claude Certified Associate – Foundations (CCAO-F)",
       "description": "Claude Certified Associate – Foundations (CCAO-F)",
       "group": "Associate",
       "questions": [
@@ -6070,7 +6070,7 @@
     },
     {
       "id": "javascript",
-      "title": "Claude Certified Developer – Foundations",
+      "title": "Claude Certified Developer – Foundations (CCDV-F)",
       "description": "Claude Certified Developer – Foundations (CCDV-F)",
       "group": "Developer",
       "questions": [
@@ -8953,7 +8953,7 @@
     },
     {
       "id": "ccdv-p",
-      "title": "Claude Certified Developer – Professional",
+      "title": "Claude Certified Developer – Professional (CCDV-P)",
       "description": "Claude Certified Developer – Professional (CCDV-P)",
       "group": "Developer",
       "questions": [
@@ -10311,7 +10311,7 @@
     },
     {
       "id": "ccar-f",
-      "title": "Claude Certified Architect – Foundations",
+      "title": "Claude Certified Architect – Foundations (CCAR-F)",
       "description": "Claude Certified Architect – Foundations (CCAR-F)",
       "group": "Architect",
       "questions": [
@@ -31293,7 +31293,7 @@
     },
     {
       "id": "ccar-p",
-      "title": "Claude Certified Architect – Professional",
+      "title": "Claude Certified Architect – Professional (CCAR-P)",
       "description": "Claude Certified Architect – Professional (CCAR-P)",
       "group": "Architect",
       "questions": [

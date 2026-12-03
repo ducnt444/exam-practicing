@@ -19,6 +19,7 @@
 * { box-sizing: border-box; }
 body { margin: 0; }
 main { max-width: 64rem; margin: 0 auto; padding: 1rem 1.25rem 2rem; }
+@media (min-width: 1800px) { main { max-width: 70.4rem; } } /* Full HD and up: 10% wider */
 h1 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 0.75rem; text-wrap: balance; }
 h2 { font-size: 1.125rem; line-height: 1.35; margin: 0; }
 p { margin: 0.25rem 0 0.75rem; max-width: 68ch; }
@@ -67,10 +68,15 @@ button:disabled { opacity: 0.5; cursor: default; }
 .exam-group + .exam-group { margin-top: 1.75rem; }
 .group-title { font-size: 0.8125rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); padding-bottom: 0.4rem; border-bottom: 2px solid var(--accent); }
 
-.test { display: grid; grid-template-columns: minmax(0, 1fr) 15rem; gap: 1rem; align-items: start; }
+.test { display: grid; grid-template-columns: minmax(0, 1fr) 16rem; gap: 1rem; align-items: start; }
 .paper, .sheet { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1.25rem; }
 .paper { display: flex; flex-direction: column; }
 .paper > .between { margin-top: auto; padding-top: 0.75rem; }
+.tight { gap: 1rem; }
+.go { min-width: 6rem; } /* Submit and → the same width */
+.arrow { font-size: 1.6rem; line-height: 1; } /* big, but the button keeps its height */
+.paper > .after { margin-top: 0.75rem; }
+.tight > button { min-width: 5.5rem; } /* Prev and Next the same width */
 .paper-head { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding-bottom: 0.5rem; margin-bottom: 0.75rem; border-bottom: 1px solid var(--line); }
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 legend, .question, .stem { white-space: pre-line; }
@@ -97,7 +103,7 @@ legend, .question { font-size: 1.25rem; line-height: 1.35; font-weight: 700; pad
 .choice.answer { border-color: var(--accent); color: var(--accent); border-width: 2px; }
 .choice.picked { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .choice.miss { background: var(--bad); border-color: var(--bad); color: var(--on-accent); }
-.why { display: block; margin-top: 0.2rem; font-size: 0.9rem; color: var(--muted); }
+.why { display: block; margin-top: 0.4rem; padding-top: 0.35rem; border-top: 1px solid var(--line); font-size: 0.9rem; color: var(--muted); }
 .trap { display: block; color: var(--warn); }
 
 .explain { border-top: 1px solid var(--line); padding-top: 0.6rem; }
@@ -116,10 +122,20 @@ legend, .question { font-size: 1.25rem; line-height: 1.35; font-weight: 700; pad
 
 .sheet { display: grid; gap: 0.5rem; position: sticky; top: 1rem; }
 .sheet p { margin: 0; }
-.sheet-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.4rem, 1fr)); gap: 0.5rem; max-height: 45vh; overflow-y: auto; padding: 5px; justify-items: center; }
+/* Learning mode: two halves of one switch. */
+.mode { display: grid; grid-template-columns: auto auto; border: 1px solid var(--line); border-radius: 6px; padding: 3px; margin: 0; gap: 3px; }
+.mode label { display: grid; place-items: center; text-align: center; padding: 0.35rem 0.15rem; border-radius: 4px; font-size: 0.6875rem; white-space: nowrap; font-weight: 700; cursor: pointer; color: var(--muted); }
+.mode label:has(:checked) { background: var(--accent); color: var(--on-accent); }
+.mode label:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+.mode input { position: absolute; opacity: 0; width: 1px; height: 1px; min-height: 0; }
+/* 16rem leaves room for 4 a row, even beside a scrollbar. */
+.sheet-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.4rem, 1fr)); gap: 0.4rem; max-height: 45vh; overflow-y: auto; padding: 5px; justify-items: center; }
 .sheet-grid .missed { background: var(--bad); border-color: var(--bad); color: var(--on-accent); }
 .sheet-grid .bubble { width: 2.3rem; height: 2.3rem; }
 .sheet-grid [aria-current] { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--ink); }
+.keys { font-size: 0.8125rem; list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2rem; }
+kbd { font: inherit; font-size: 0.75rem; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 0.3rem; }
+@media (hover: none) { .keys { display: none; } } /* no keyboard on touch screens */
 
 dialog { border: 1px solid var(--line); border-radius: 8px; padding: 1.5rem; max-width: 27rem; background: var(--paper); color: inherit; }
 dialog::backdrop { background: rgb(0 0 0 / 0.5); }
