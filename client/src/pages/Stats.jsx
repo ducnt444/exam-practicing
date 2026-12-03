@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AnswerKey, Rich, Status } from '../components.jsx';
+import { AnswerKey, Status, Stem } from '../components.jsx';
 import { withId } from '../questions.js';
 import { useFetch } from '../useFetch.js';
 
@@ -32,7 +32,7 @@ export default function Stats() {
               <li key={s.question.id} className="stat">
                 <div className="count"><strong>{s.failed}</strong><span className="muted">of {s.seen} failed</span></div>
                 <div>
-                  <h2 className="stem"><Rich text={s.question.question} /></h2>
+                  <h2 className="stem"><Stem text={s.question.question} /></h2>
                   <p className="muted">{s.examTitle}. Last time: {s.lastCorrect ? 'correct' : 'wrong'}</p>
                   <details>
                     <summary>Show answer</summary>

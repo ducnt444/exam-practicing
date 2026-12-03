@@ -29,6 +29,11 @@ export function Rich({ text }) {
   return String(text ?? '').split('`').map((part, i) => (i % 2 ? <code key={i}>{part}</code> : part));
 }
 
+/** A question's text, line breaks kept but blank lines dropped so it stays compact. */
+export function Stem({ text }) {
+  return <Rich text={String(text ?? '').replace(/\n\s*\n/g, '\n')} />;
+}
+
 /** Text where blank lines separate paragraphs. */
 function Paragraphs({ text, className }) {
   return text.split(/\n{2,}/).map((p, i) => <p key={i} className={className}><Rich text={p} /></p>);
