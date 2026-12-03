@@ -6,6 +6,10 @@
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%230b6b57'/%3E%3C/svg%3E" />
     <title>Exam Practice</title>
+    <!-- The saved light or dark choice, applied before the page draws (see src/theme.js). -->
+    <script>
+      try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
