@@ -112,7 +112,7 @@ function Runner({ attempt }) {
 
   const goTo = (p) => { if (!busy && p >= 1 && p <= total) setPosition(p); };
 
-  // Keys: 1-6 pick A-F, Enter submits (then goes on),
+  // Keys: 1-6 pick A-F, Enter or Space submits (then goes on),
   // Left/Right move between questions. The handler is replaced each render to see current state.
   onKey.current = (e) => {
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || dialog) return;
@@ -132,10 +132,14 @@ function Runner({ attempt }) {
       e.preventDefault();
       choose(question.options[i].key);
       focus(inputs[i]);
-    } else if (e.key === 'Enter' && !e.repeat) {
-      // Enter on a button or link does what it says.
+    } else if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) {
+      // Enter or Space on a button or link does what it says.
       if (target.closest?.('button, a, summary')) return;
+      // Space on a Yes/No row's radio picks Yes or No; there are no number keys for those.
+      if (e.key === ' ' && question?.type === 'yesno' && target.type === 'radio') return;
       if (question && !shown) {
+        // Space submits instead of ticking the focused answer: the number keys pick.
+        if (e.key === ' ') e.preventDefault();
         if (!busy && ready) { e.preventDefault(); submit(); }
       } else if (shown && !busy) {
         e.preventDefault();
@@ -260,7 +264,7 @@ function Runner({ attempt }) {
         </div>
         <ul className="muted keys" aria-label="Keyboard shortcuts">
           <li><kbd>1</kbd>–<kbd>{Math.min(question?.options.length ?? 6, 9)}</kbd> pick an answer</li>
-          <li><kbd>Enter</kbd> submit</li>
+          <li><kbd>Enter</kbd> or <kbd>Space</kbd> submit</li>
           <li><kbd>←</kbd> <kbd>→</kbd> previous or next question</li>
         </ul>
         <button onClick={() => setDialog('finish')}>Finish test</button>
