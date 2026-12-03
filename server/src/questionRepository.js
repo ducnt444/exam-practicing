@@ -21,8 +21,9 @@ export function fingerprint(q) {
 /**
  * The only module that knows where questions are stored. To move to a database,
  * write another class with these same async methods and swap it in index.js:
- *   listExams()               -> [{ id, title, description, group, questionCount }]
- *                                where group (optional) sorts exams under a heading
+ *   listExams()               -> [{ id, title, description, group, notice, questionCount }]
+ *                                where group (optional) sorts exams under a heading and
+ *                                notice (optional) is a short warning shown with the exam
  *   getExam(examId)           -> { id, title, description } | null
  *   listQuestionIds(examId)   -> [id]
  *   getQuestion(examId, id)   -> { question, options, explanation } | null
@@ -57,8 +58,8 @@ export class JsonQuestionRepository {
   }
 
   async listExams() {
-    return (await this.#load()).map(({ id, title, description, group, questions }) => ({
-      id, title, description, group, questionCount: questions.length,
+    return (await this.#load()).map(({ id, title, description, group, notice, questions }) => ({
+      id, title, description, group, notice, questionCount: questions.length,
     }));
   }
 
@@ -86,6 +87,7 @@ export function validate(data) {
   for (const exam of data.exams) {
     if (!str(exam.id) || !str(exam.title)) fail('each exam needs an id and a title');
     if (exam.group !== undefined && !str(exam.group)) fail(`${exam.id}: group must be a name`);
+    if (exam.notice !== undefined && !str(exam.notice)) fail(`${exam.id}: notice must be text`);
     if (!Array.isArray(exam.questions) || !exam.questions.length) fail(`${exam.id}: no questions`);
     const seen = new Map();
     for (const [i, q] of exam.questions.entries()) {
