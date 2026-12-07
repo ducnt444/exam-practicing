@@ -16,7 +16,7 @@ try {
 
 if (!config.signupPrefix) console.warn('SIGNUP_PREFIX is not set: anyone can register.');
 
-createApp({ db, questions, signupPrefix: config.signupPrefix }).listen(config.port, config.host, (err) => {
+createApp({ db, questions, signupPrefix: config.signupPrefix, adminUsername: config.adminUsername }).listen(config.port, config.host, (err) => {
   if (err) throw err;
   console.log(`API listening on http://${config.host}:${config.port}`);
 });

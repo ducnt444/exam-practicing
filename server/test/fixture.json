@@ -286,6 +286,38 @@
           ]
         }
       ]
+    },
+    {
+      "id": "staff",
+      "title": "Admins only",
+      "adminOnly": true,
+      "questions": [
+        {
+          "question": "Two plus two?",
+          "options": [
+            {
+              "key": "A",
+              "text": "Two plus two? option 1",
+              "isCorrect": false
+            },
+            {
+              "key": "B",
+              "text": "Two plus two? option 2",
+              "isCorrect": true
+            },
+            {
+              "key": "C",
+              "text": "Two plus two? option 3",
+              "isCorrect": false
+            },
+            {
+              "key": "D",
+              "text": "Two plus two? option 4",
+              "isCorrect": false
+            }
+          ]
+        }
+      ]
     }
   ]
 }
