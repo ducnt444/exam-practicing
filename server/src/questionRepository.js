@@ -21,10 +21,11 @@ export function fingerprint(q) {
 /**
  * The only module that knows where questions are stored. To move to a database,
  * write another class with these same async methods and swap it in index.js:
- *   listExams()               -> [{ id, title, description, group, notice, questionCount }]
- *                                where group (optional) sorts exams under a heading and
- *                                notice (optional) is a short warning shown with the exam
- *   getExam(examId)           -> { id, title, description } | null
+ *   listExams()               -> [{ id, title, description, group, notice, adminOnly, questionCount }]
+ *                                where group (optional) sorts exams under a heading,
+ *                                notice (optional) is a short warning shown with the exam and
+ *                                adminOnly (optional) hides the exam from everyone but the admin
+ *   getExam(examId)           -> { id, title, description, adminOnly } | null
  *   listQuestionIds(examId)   -> [id]
  *   getQuestion(examId, id)   -> { question, options, explanation } | null
  *                                where options is [{ key, text, isCorrect }], or
@@ -58,14 +59,14 @@ export class JsonQuestionRepository {
   }
 
   async listExams() {
-    return (await this.#load()).map(({ id, title, description, group, notice, questions }) => ({
-      id, title, description, group, notice, questionCount: questions.length,
+    return (await this.#load()).map(({ id, title, description, group, notice, adminOnly, questions }) => ({
+      id, title, description, group, notice, adminOnly, questionCount: questions.length,
     }));
   }
 
   async getExam(examId) {
     const exam = await this.#find(examId);
-    return exam && { id: exam.id, title: exam.title, description: exam.description };
+    return exam && { id: exam.id, title: exam.title, description: exam.description, adminOnly: exam.adminOnly };
   }
 
   async listQuestionIds(examId) {
@@ -88,6 +89,7 @@ export function validate(data) {
     if (!str(exam.id) || !str(exam.title)) fail('each exam needs an id and a title');
     if (exam.group !== undefined && !str(exam.group)) fail(`${exam.id}: group must be a name`);
     if (exam.notice !== undefined && !str(exam.notice)) fail(`${exam.id}: notice must be text`);
+    if (exam.adminOnly !== undefined && typeof exam.adminOnly !== 'boolean') fail(`${exam.id}: adminOnly must be true or false`);
     if (!Array.isArray(exam.questions) || !exam.questions.length) fail(`${exam.id}: no questions`);
     const seen = new Map();
     for (const [i, q] of exam.questions.entries()) {

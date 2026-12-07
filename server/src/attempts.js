@@ -129,8 +129,10 @@ function questionView(row, reveal = false) {
   };
 }
 
-export function attemptRoutes(db, questions) {
+export function attemptRoutes(db, questions, { adminUsername = 'admin' } = {}) {
   const router = Router();
+  // An adminOnly exam is hidden from everyone else, as if it did not exist.
+  const canSee = (user, exam) => !exam.adminOnly || user.username.toLowerCase() === adminUsername.toLowerCase();
   const titles = async () => new Map((await questions.listExams()).map((e) => [e.id, e.title]));
 
   for (const name of ['id', 'position']) {
@@ -144,12 +146,14 @@ export function attemptRoutes(db, questions) {
   const onActive = (req, fn) => transaction(db, async (tx) =>
     fn(tx, checkActive(await findAttempt(tx, req, 'FOR UPDATE'))));
 
-  router.get('/exams', async (req, res) => res.json(await questions.listExams()));
+  router.get('/exams', async (req, res) => {
+    res.json((await questions.listExams()).filter((e) => canSee(req.user, e)));
+  });
 
   router.post('/attempts', async (req, res) => {
     const { examId, count } = req.body ?? {};
     const exam = await questions.getExam(examId);
-    if (!exam) throw new HttpError(404, 'Exam not found.');
+    if (!exam || !canSee(req.user, exam)) throw new HttpError(404, 'Exam not found.');
     let ids = shuffle(await questions.listQuestionIds(examId));
     if (count !== undefined) {
       if (!Number.isInteger(count) || count < 1) throw new HttpError(400, 'Choose at least one question.');

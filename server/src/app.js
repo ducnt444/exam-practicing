@@ -7,7 +7,7 @@ import { HttpError } from './httpError.js';
 
 const dist = fileURLToPath(new URL('../../client/dist', import.meta.url));
 
-export function createApp({ db, questions, signupPrefix = '' }) {
+export function createApp({ db, questions, signupPrefix = '', adminUsername = 'admin' }) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '50kb' }));
@@ -17,7 +17,7 @@ export function createApp({ db, questions, signupPrefix = '' }) {
     next();
   });
   app.use('/api/auth', authRoutes(db, { signupPrefix }));
-  app.use('/api', requireUser(db), attemptRoutes(db, questions));
+  app.use('/api', requireUser(db), attemptRoutes(db, questions, { adminUsername }));
   app.use('/api', () => { throw new HttpError(404, 'Not found.'); });
 
   // After `npm run build` the API also serves the website.

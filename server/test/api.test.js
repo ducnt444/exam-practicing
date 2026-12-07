@@ -19,7 +19,7 @@ before(async () => {
   db = openDb({ connectionString: config.databaseUrl, options: `-c search_path=${schema}` });
   await db.query(`CREATE SCHEMA ${schema}`);
   await migrate(db);
-  const app = createApp({ db, questions: new JsonQuestionRepository(fixture), signupPrefix: 'Club-' });
+  const app = createApp({ db, questions: new JsonQuestionRepository(fixture), signupPrefix: 'Club-', adminUsername: 'club-admin' });
   await new Promise((r) => { server = app.listen(0, '127.0.0.1', r); });
   base = `http://127.0.0.1:${server.address().port}/api`;
 });
@@ -300,6 +300,17 @@ test('quit or replaced tests leave no trace', async () => {
   assert.deepEqual((await call('GET', '/stats')).body, []);
 });
 
+test('admin-only exams: hidden from everyone but the admin', async () => {
+  const ids = async (call) => (await call('GET', '/exams')).body.map((e) => e.id);
+  const someone = await user('club-someone');
+  assert.ok(!(await ids(someone)).includes('staff'));
+  assert.equal((await someone('POST', '/attempts', { examId: 'staff' })).status, 404);
+
+  const admin = await user('Club-Admin');
+  assert.ok((await ids(admin)).includes('staff'));
+  assert.equal((await admin('POST', '/attempts', { examId: 'staff' })).status, 201);
+});
+
 test('question file validation', () => {
   const bad = structuredClone(bank);
   bad.exams[0].questions[0].options.pop();
@@ -320,6 +331,10 @@ test('question file validation', () => {
   const flag = structuredClone(bank);
   flag.exams[0].questions[0].letterRefs = 'no';
   assert.throws(() => validate(flag), /letterRefs must be true or false/);
+
+  const admin = structuredClone(bank);
+  admin.exams[0].adminOnly = 'yes';
+  assert.throws(() => validate(admin), /adminOnly must be true or false/);
 
   const none = structuredClone(bank);
   none.exams[0].questions[0].options.forEach((o) => { o.isCorrect = false; });
