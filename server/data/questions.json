@@ -31296,9 +31296,8 @@
     {
       "id": "ccar-f2",
       "title": "Claude Certified Architect – Foundations v2 (CCAR-F2)",
-      "description": "Claude Certified Architect – Foundations v2 (CCAR-F2)",
+      "description": "Source from thoinao.vercel.app with duplicated questions removed",
       "group": "Architect",
-      "adminOnly": true,
       "questions": [
         {
           "question": "A developer asks the agent to investigate why a specific API endpoint intermittently returns 500 responses. The codebase has 200+ files and the developer doesn't know which components are involved. The agent must trace the error through routing, middleware, business logic, and database layers.\n\nWhat task decomposition approach would be most effective?",
